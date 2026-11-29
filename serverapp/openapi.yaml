@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Carpathum Grid API
-  version: 1.0.0-preview.5
+  version: 1.0.0-preview.6
   summary: Maritime risk intelligence — interference victims vs deliberate position hiding.
   description: |
     Every verdict is backed by evidence items, a stated confidence and per-component
@@ -102,6 +102,11 @@ paths:
       operationId: listVessels
       x-stage: hackathon
       summary: Search vessels by identifier, name or area
+      description: |
+        `bbox` with `from`/`to` returns vessels with at least one AIS position in that area and
+        window. When `to` is given, each vessel's `last_position` is its last position **before
+        `to`** (so a map can show every ship as of one moment, e.g. a satellite pass); without
+        `to` it is the latest position on record. Changed in 1.0.0-preview.6.
       parameters:
         - { name: imo, in: query, schema: { type: string, pattern: '^[0-9]{7}$' } }
         - { name: mmsi, in: query, schema: { type: string, pattern: '^[0-9]{9}$' } }
