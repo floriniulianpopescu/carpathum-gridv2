@@ -1,0 +1,1700 @@
+openapi: 3.1.0
+info:
+  title: Carpathum Grid API
+  version: 1.0.0-preview.1
+  summary: Maritime risk intelligence — interference victims vs deliberate position hiding.
+  description: |
+    Every verdict is backed by evidence items, a stated confidence and per-component
+    error rates. Wording is graded ("consistent with…") and never an accusation.
+
+    **Stability.** `/v1` is additive-only: new fields, endpoints and enum values may
+    appear at any time and clients MUST ignore unknown fields and tolerate unknown enum
+    values. Breaking changes ship as `/v2` with `Deprecation`/`Sunset` headers and a
+    12-month overlap. This API is labelled **preview** until the first pilot.
+
+    **Stages.** Operations carry `x-stage: hackathon` (implemented now) or
+    `x-stage: roadmap` (in the contract; currently returns `501`).
+
+    **Errors** use RFC 9457 `application/problem+json`.
+    **Times** are RFC 3339 UTC. **Geometry** is GeoJSON (RFC 7946, WGS84, lon/lat).
+    **IDs** are opaque prefixed ULIDs (`vsl_`, `asm_`, …); never parse them.
+  contact:
+    name: Carpathum Grid
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: http://localhost:8080
+    description: Local / demo laptop
+security:
+  - bearerAuth: []
+tags:
+  - name: status
+  - name: vessels
+  - name: imagery
+  - name: interference
+  - name: anomalies
+  - name: assessments
+  - name: reports
+  - name: watchlists
+  - name: events
+  - name: tiles
+  - name: demo
+  - name: auth
+  - name: uploads
+
+paths:
+  /healthz:
+    get:
+      tags: [status]
+      operationId: healthz
+      x-stage: hackathon
+      security: []
+      summary: Liveness
+      responses:
+        '200': { description: Alive, content: { text/plain: { schema: { type: string, const: ok } } } }
+  /readyz:
+    get:
+      tags: [status]
+      operationId: readyz
+      x-stage: hackathon
+      security: []
+      summary: Readiness (DB reachable, migrations applied)
+      responses:
+        '200': { description: Ready, content: { text/plain: { schema: { type: string, const: ok } } } }
+        '503': { $ref: '#/components/responses/Problem' }
+
+  /v1/status:
+    get:
+      tags: [status]
+      operationId: getStatus
+      x-stage: hackathon
+      security: []
+      summary: Per-source freshness, open coverage gaps, versions
+      responses:
+        '200':
+          description: Service status
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServiceStatus' }
+
+  /v1/sources:
+    get:
+      tags: [status]
+      operationId: listSources
+      x-stage: hackathon
+      security: []
+      summary: Data sources with licence terms and attribution
+      responses:
+        '200':
+          description: Sources
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Source' } }
+
+  /v1/vessels:
+    get:
+      tags: [vessels]
+      operationId: listVessels
+      x-stage: hackathon
+      summary: Search vessels by identifier, name or area
+      parameters:
+        - { name: imo, in: query, schema: { type: string, pattern: '^[0-9]{7}$' } }
+        - { name: mmsi, in: query, schema: { type: string, pattern: '^[0-9]{9}$' } }
+        - { name: q, in: query, description: Name prefix search, schema: { type: string, minLength: 2 } }
+        - $ref: '#/components/parameters/Bbox'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of vessels
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/VesselSummary' } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /v1/vessels/{vesselId}:
+    parameters: [ { $ref: '#/components/parameters/VesselId' } ]
+    get:
+      tags: [vessels]
+      operationId: getVessel
+      x-stage: hackathon
+      summary: Vessel with time-ranged identity history and sanctions hits
+      responses:
+        '200':
+          description: Vessel
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Vessel' }
+        '304': { description: Not modified }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /v1/vessels/{vesselId}/track:
+    parameters: [ { $ref: '#/components/parameters/VesselId' } ]
+    get:
+      tags: [vessels]
+      operationId: getVesselTrack
+      x-stage: hackathon
+      summary: AIS track as GeoJSON (licence-filtered)
+      description: |
+        Positions from sources with `raw_redistribution: false` are omitted and replaced
+        by a `redacted_segments` summary. Positions from `demo_only` sources appear only
+        when the caller is in demo mode.
+      parameters:
+        - { $ref: '#/components/parameters/From', required: true }
+        - { $ref: '#/components/parameters/To', required: true }
+        - name: simplify_m
+          in: query
+          description: Douglas–Peucker tolerance in metres (mobile clients)
+          schema: { type: integer, minimum: 0, maximum: 5000, default: 0 }
+      responses:
+        '200':
+          description: Track
+          content:
+            application/geo+json:
+              schema: { $ref: '#/components/schemas/TrackFeatureCollection' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /v1/scenes:
+    get:
+      tags: [imagery]
+      operationId: listScenes
+      x-stage: hackathon
+      summary: Satellite scenes (Sentinel-1/2) acquired over an area
+      parameters:
+        - $ref: '#/components/parameters/Bbox'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - { name: mission, in: query, schema: { type: string, enum: [S1, S2] } }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of scenes
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Scene' } }
+
+  /v1/scenes/{sceneId}:
+    parameters: [ { $ref: '#/components/parameters/SceneId' } ]
+    get:
+      tags: [imagery]
+      operationId: getScene
+      x-stage: hackathon
+      summary: Scene metadata
+      responses:
+        '200':
+          description: Scene
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Scene' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /v1/scenes/{sceneId}/detections:
+    parameters: [ { $ref: '#/components/parameters/SceneId' } ]
+    get:
+      tags: [imagery]
+      operationId: listSceneDetections
+      x-stage: hackathon
+      summary: Radar detections and AIS match classification at image time
+      parameters:
+        - name: class
+          in: query
+          schema: { type: array, items: { $ref: '#/components/schemas/MatchClass' } }
+          style: form
+          explode: false
+        - $ref: '#/components/parameters/Bbox'
+      responses:
+        '200':
+          description: Detections and unmatched AIS positions as features
+          content:
+            application/geo+json:
+              schema: { $ref: '#/components/schemas/MatchFeatureCollection' }
+
+  /v1/interference/cells:
+    get:
+      tags: [interference]
+      operationId: listInterferenceCells
+      x-stage: hackathon
+      summary: GNSS interference grid (H3 res 5, 1-hour windows)
+      description: |
+        Derived from aircraft position-quality data (adsb.lol, ODbL). Aircraft at
+        altitude detect jammers much farther away than vessels at sea level, so cell
+        extent overstates surface-level interference. Cells with too few aircraft are
+        `unknown`, never `clean`.
+      parameters:
+        - { $ref: '#/components/parameters/Bbox', required: true }
+        - { $ref: '#/components/parameters/From', required: true }
+        - { $ref: '#/components/parameters/To', required: true }
+        - name: state
+          in: query
+          schema: { type: array, items: { $ref: '#/components/schemas/CellState' } }
+          style: form
+          explode: false
+      responses:
+        '200':
+          description: Cells as hexagon features
+          content:
+            application/geo+json:
+              schema: { $ref: '#/components/schemas/CellFeatureCollection' }
+        '400': { $ref: '#/components/responses/Problem' }
+
+  /v1/interference/cells/{h3}/stats:
+    get:
+      tags: [interference]
+      operationId: getInterferenceCellStats
+      x-stage: hackathon
+      summary: History for one cell ("jammed X% of days")
+      parameters:
+        - { name: h3, in: path, required: true, schema: { type: string, pattern: '^[0-9a-f]{15}$' } }
+        - { $ref: '#/components/parameters/From', required: true }
+        - { $ref: '#/components/parameters/To', required: true }
+      responses:
+        '200':
+          description: Cell statistics
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CellStats' }
+
+  /v1/anomalies:
+    get:
+      tags: [anomalies]
+      operationId: listAnomalies
+      x-stage: hackathon
+      summary: Anomalies flagged from AIS between satellite passes
+      parameters:
+        - { name: vessel_id, in: query, schema: { $ref: '#/components/schemas/VesselIdValue' } }
+        - { name: status, in: query, schema: { type: string, enum: [open, verified, cleared, expired] } }
+        - $ref: '#/components/parameters/Bbox'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of anomalies
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Anomaly' } }
+
+  /v1/assessments:
+    post:
+      tags: [assessments]
+      operationId: createAssessment
+      x-stage: hackathon
+      summary: Assess a vessel over a caller-chosen time window
+      description: |
+        Returns `200` when an identical computation (same input-manifest hash) already
+        exists, otherwise `202` with `status: queued`. Poll `GET /v1/assessments/{id}`
+        or subscribe to `assessment.completed`. Completed assessments are immutable.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssessmentRequest' }
+      responses:
+        '200':
+          description: Completed assessment (reused computation)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Assessment' }
+        '202':
+          description: Accepted, running asynchronously
+          headers:
+            Location: { schema: { type: string, format: uri-reference } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Assessment' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    get:
+      tags: [assessments]
+      operationId: listAssessments
+      x-stage: hackathon
+      summary: Assessments created by the caller's organisation
+      parameters:
+        - { name: vessel_id, in: query, schema: { $ref: '#/components/schemas/VesselIdValue' } }
+        - { name: verdict, in: query, schema: { $ref: '#/components/schemas/VerdictClass' } }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of assessments (summaries)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/AssessmentSummary' } }
+
+  /v1/assessments/{assessmentId}:
+    parameters: [ { $ref: '#/components/parameters/AssessmentId' } ]
+    get:
+      tags: [assessments]
+      operationId: getAssessment
+      x-stage: hackathon
+      summary: Full assessment with verdict, evidence, coverage, limitations, manifest
+      responses:
+        '200':
+          description: Assessment
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Assessment' }
+        '304': { description: Not modified }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /v1/assessments/{assessmentId}/replay:
+    parameters: [ { $ref: '#/components/parameters/AssessmentId' } ]
+    post:
+      tags: [assessments]
+      operationId: replayAssessment
+      x-stage: hackathon
+      summary: Re-run on the original inputs with current code; returns a new assessment
+      responses:
+        '202':
+          description: New assessment that replays the original
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Assessment' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /v1/assessments/{assessmentId}/report:
+    parameters: [ { $ref: '#/components/parameters/AssessmentId' } ]
+    post:
+      tags: [reports]
+      operationId: createReport
+      x-stage: hackathon
+      summary: Render and sign the report for a completed assessment (billable)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Report created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Report' }
+        '200':
+          description: Report already exists
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Report' }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /v1/reports/{reportId}:
+    parameters: [ { $ref: '#/components/parameters/ReportId' } ]
+    get:
+      tags: [reports]
+      operationId: getReport
+      x-stage: hackathon
+      summary: Report in JSON (canonical), HTML or PDF via Accept header
+      description: |
+        `application/json` is the canonical RFC 8785 document that is hashed and signed.
+        HTML and PDF are rendered from it with the same template. `?format=` overrides
+        `Accept` for links in browsers.
+      parameters:
+        - { name: format, in: query, schema: { type: string, enum: [json, html, pdf] } }
+      responses:
+        '200':
+          description: Report
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportDocument' }
+            text/html:
+              schema: { type: string }
+            application/pdf:
+              schema: { type: string, contentMediaType: application/pdf }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /v1/reports/{reportId}/verify:
+    parameters: [ { $ref: '#/components/parameters/ReportId' } ]
+    get:
+      tags: [reports]
+      operationId: verifyReport
+      x-stage: hackathon
+      security: []
+      summary: Check stored hashes and signature (public, no auth)
+      responses:
+        '200':
+          description: Verification result
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VerificationResult' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /v1/reports/verify:
+    post:
+      tags: [reports]
+      operationId: verifyReportFile
+      x-stage: hackathon
+      security: []
+      summary: Verify an uploaded report file (JSON or PDF) against its signature
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportDocument' }
+          application/pdf:
+            schema: { type: string, contentMediaType: application/pdf }
+      responses:
+        '200':
+          description: Verification result
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VerificationResult' }
+
+  /v1/signing-keys:
+    get:
+      tags: [reports]
+      operationId: listSigningKeys
+      x-stage: hackathon
+      security: []
+      summary: Public Ed25519 keys used to sign reports
+      responses:
+        '200':
+          description: JWKS
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Jwks' }
+
+  /v1/evidence/{evidenceId}/crop:
+    get:
+      tags: [reports]
+      operationId: getEvidenceCrop
+      x-stage: hackathon
+      summary: Image crop (PNG) attached to an evidence item
+      parameters:
+        - { name: evidenceId, in: path, required: true, schema: { type: string, pattern: '^evd_[0-9A-HJKMNP-TV-Z]{26}$' } }
+      responses:
+        '200':
+          description: PNG crop with burned-in scale bar, north arrow, timestamp, attribution
+          content:
+            image/png:
+              schema: { type: string, contentMediaType: image/png }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /v1/watchlists:
+    get:
+      tags: [watchlists]
+      operationId: listWatchlists
+      x-stage: hackathon
+      summary: Watchlists of the caller's organisation
+      responses:
+        '200':
+          description: Watchlists
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Watchlist' } }
+    post:
+      tags: [watchlists]
+      operationId: createWatchlist
+      x-stage: hackathon
+      summary: Create a watchlist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 120 }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Watchlist' }
+
+  /v1/watchlists/{watchlistId}:
+    parameters: [ { $ref: '#/components/parameters/WatchlistId' } ]
+    get:
+      tags: [watchlists]
+      operationId: getWatchlist
+      x-stage: hackathon
+      summary: Watchlist with vessels and their latest status
+      responses:
+        '200':
+          description: Watchlist
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Watchlist' }
+        '404': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [watchlists]
+      operationId: deleteWatchlist
+      x-stage: hackathon
+      summary: Delete a watchlist
+      responses:
+        '204': { description: Deleted }
+
+  /v1/watchlists/{watchlistId}/vessels/{vesselId}:
+    parameters:
+      - $ref: '#/components/parameters/WatchlistId'
+      - $ref: '#/components/parameters/VesselId'
+    put:
+      tags: [watchlists]
+      operationId: addWatchlistVessel
+      x-stage: hackathon
+      summary: Add a vessel to a watchlist (idempotent)
+      responses:
+        '204': { description: Added }
+    delete:
+      tags: [watchlists]
+      operationId: removeWatchlistVessel
+      x-stage: hackathon
+      summary: Remove a vessel from a watchlist
+      responses:
+        '204': { description: Removed }
+
+  /v1/events:
+    get:
+      tags: [events]
+      operationId: listEvents
+      x-stage: hackathon
+      summary: Event feed (polling fallback to webhooks/push)
+      parameters:
+        - { name: after, in: query, description: Return events after this event id, schema: { type: string } }
+        - { name: type, in: query, schema: { type: array, items: { $ref: '#/components/schemas/EventType' } }, style: form, explode: false }
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Events in ascending order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Event' } }
+
+  /v1/webhook-endpoints:
+    get:
+      tags: [events]
+      operationId: listWebhookEndpoints
+      x-stage: hackathon
+      summary: Registered webhook endpoints
+      responses:
+        '200':
+          description: Endpoints
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/WebhookEndpoint' } }
+    post:
+      tags: [events]
+      operationId: createWebhookEndpoint
+      x-stage: hackathon
+      summary: Register a webhook endpoint (secret is returned once)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url, events]
+              properties:
+                url: { type: string, format: uri, pattern: '^https://' }
+                events: { type: array, minItems: 1, items: { $ref: '#/components/schemas/EventType' } }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/WebhookEndpoint'
+                  - type: object
+                    required: [secret]
+                    properties:
+                      secret: { type: string, description: 'Shown once. Used for HMAC-SHA256 in `Carpathum-Signature`.' }
+
+  /v1/webhook-endpoints/{endpointId}:
+    delete:
+      tags: [events]
+      operationId: deleteWebhookEndpoint
+      x-stage: hackathon
+      summary: Remove a webhook endpoint
+      parameters:
+        - { name: endpointId, in: path, required: true, schema: { type: string, pattern: '^whk_[0-9A-HJKMNP-TV-Z]{26}$' } }
+      responses:
+        '204': { description: Deleted }
+
+  /v1/push-devices:
+    post:
+      tags: [events]
+      operationId: registerPushDevice
+      x-stage: hackathon
+      summary: Register an FCM device token for the current user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [platform, token]
+              properties:
+                platform: { type: string, enum: [android] }
+                token: { type: string, maxLength: 4096 }
+      responses:
+        '204': { description: Registered }
+
+  /v1/tiles/imagery/{sceneId}/{z}/{x}/{y}.png:
+    get:
+      tags: [tiles]
+      operationId: getImageryTile
+      x-stage: hackathon
+      summary: Scene imagery tile (proxied and cached from Copernicus)
+      parameters:
+        - $ref: '#/components/parameters/SceneId'
+        - { name: z, in: path, required: true, schema: { type: integer, minimum: 0, maximum: 18 } }
+        - { name: x, in: path, required: true, schema: { type: integer, minimum: 0 } }
+        - { name: y, in: path, required: true, schema: { type: integer, minimum: 0 } }
+      responses:
+        '200':
+          description: PNG tile
+          content:
+            image/png:
+              schema: { type: string, contentMediaType: image/png }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /v1/tiles/basemap.pmtiles:
+    get:
+      tags: [tiles]
+      operationId: getBasemap
+      x-stage: hackathon
+      security: []
+      summary: Self-hosted basemap (Protomaps PMTiles, Baltic + Black Sea), supports Range requests
+      responses:
+        '200':
+          description: PMTiles archive
+          content:
+            application/vnd.pmtiles:
+              schema: { type: string, contentMediaType: application/vnd.pmtiles }
+        '206':
+          description: Partial content
+          content:
+            application/vnd.pmtiles:
+              schema: { type: string, contentMediaType: application/vnd.pmtiles }
+
+  /v1/demo/scenario:
+    get:
+      tags: [demo]
+      operationId: getDemoScenario
+      x-stage: hackathon
+      security: []
+      summary: Public precomputed demo scenario (cached, per-IP limited)
+      responses:
+        '200':
+          description: Demo scenario
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoScenario' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /v1/demo/assessments/{assessmentId}:
+    get:
+      tags: [demo]
+      operationId: getDemoAssessment
+      x-stage: hackathon
+      security: []
+      summary: Public read-only demo assessment
+      parameters:
+        - $ref: '#/components/parameters/AssessmentId'
+      responses:
+        '200':
+          description: Demo assessment
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Assessment' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /v1/uploads:
+    post:
+      tags: [uploads]
+      operationId: createUpload
+      x-stage: roadmap
+      summary: Owner upload of navigation logs / Galileo OSNMA status (self-reported evidence)
+      description: |
+        Self-reported evidence. It can only support exculpation when consistent with
+        independent AIS or imagery and never clears a vessel on its own. Tenant-private,
+        encrypted at rest, hashed on receipt. Personal data (e.g. crew names) is rejected.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [vessel_id, format, file]
+              properties:
+                vessel_id: { $ref: '#/components/schemas/VesselIdValue' }
+                format: { type: string, enum: [nmea0183, gpx, ubx, sbf] }
+                file: { type: string, contentMediaType: application/octet-stream }
+      responses:
+        '501': { $ref: '#/components/responses/Problem' }
+
+  /v1/backfills:
+    post:
+      tags: [status]
+      operationId: createBackfill
+      x-stage: hackathon
+      summary: Admin — request AIS back-fill for an area and date range
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source_id, bbox, from, to]
+              properties:
+                source_id: { type: string, examples: [src_dma] }
+                bbox: { $ref: '#/components/schemas/Bbox' }
+                from: { type: string, format: date-time }
+                to: { type: string, format: date-time }
+      responses:
+        '202':
+          description: Job accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Job' }
+        '403': { $ref: '#/components/responses/Problem' }
+
+  /v1/jobs/{jobId}:
+    get:
+      tags: [status]
+      operationId: getJob
+      x-stage: hackathon
+      summary: Job status (admin)
+      parameters:
+        - { name: jobId, in: path, required: true, schema: { type: string, pattern: '^job_[0-9A-HJKMNP-TV-Z]{26}$' } }
+      responses:
+        '200':
+          description: Job
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Job' }
+
+  /oauth/authorize:
+    get:
+      tags: [auth]
+      operationId: oauthAuthorize
+      x-stage: hackathon
+      security: []
+      summary: OAuth 2.1 authorization endpoint (Authorization Code + PKCE S256 only)
+      parameters:
+        - { name: response_type, in: query, required: true, schema: { type: string, const: code } }
+        - { name: client_id, in: query, required: true, schema: { type: string, enum: [carpathum-desktop, carpathum-android, carpathum-web] } }
+        - { name: redirect_uri, in: query, required: true, schema: { type: string, format: uri } }
+        - { name: code_challenge, in: query, required: true, schema: { type: string } }
+        - { name: code_challenge_method, in: query, required: true, schema: { type: string, const: S256 } }
+        - { name: state, in: query, required: true, schema: { type: string } }
+        - { name: scope, in: query, schema: { type: string } }
+      responses:
+        '200': { description: Login page, content: { text/html: { schema: { type: string } } } }
+        '302': { description: Redirect to redirect_uri with code and state }
+
+  /oauth/token:
+    post:
+      tags: [auth]
+      operationId: oauthToken
+      x-stage: hackathon
+      security: []
+      summary: Exchange code (with PKCE verifier) or refresh token for tokens
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              oneOf:
+                - type: object
+                  required: [grant_type, code, redirect_uri, client_id, code_verifier]
+                  properties:
+                    grant_type: { type: string, const: authorization_code }
+                    code: { type: string }
+                    redirect_uri: { type: string, format: uri }
+                    client_id: { type: string }
+                    code_verifier: { type: string }
+                - type: object
+                  required: [grant_type, refresh_token, client_id]
+                  properties:
+                    grant_type: { type: string, const: refresh_token }
+                    refresh_token: { type: string }
+                    client_id: { type: string }
+      responses:
+        '200':
+          description: Tokens
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenResponse' }
+        '400':
+          description: OAuth error (RFC 6749 §5.2)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string }
+                  error_description: { type: string }
+
+  /v1/me:
+    get:
+      tags: [auth]
+      operationId: getMe
+      x-stage: hackathon
+      summary: Current principal (user or API key), org and roles
+      responses:
+        '200':
+          description: Principal
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Principal' }
+
+webhooks:
+  event:
+    post:
+      summary: Event delivery to a registered endpoint
+      description: |
+        At-least-once delivery; deduplicate by `id`. Header
+        `Carpathum-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret, "<t>.<body>")>`.
+        Reject if `t` is older than 5 minutes. Retries with backoff for 24 hours.
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Event' }
+      responses:
+        '2XX': { description: Acknowledged }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: OAuth access token (apps) or API key `cg_live_…` / `cg_test_…` (servers).
+    oauth:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: /oauth/authorize
+          tokenUrl: /oauth/token
+          refreshUrl: /oauth/token
+          scopes:
+            read: Read vessels, imagery, interference, assessments, reports
+            assess: Create assessments and reports
+            watch: Manage watchlists, webhooks, push devices
+            admin: Back-fills, jobs
+
+  headers:
+    ETag:
+      schema: { type: string }
+
+  parameters:
+    VesselId:
+      name: vesselId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/VesselIdValue' }
+    SceneId:
+      name: sceneId
+      in: path
+      required: true
+      schema: { type: string, pattern: '^scn_[0-9A-HJKMNP-TV-Z]{26}$' }
+    AssessmentId:
+      name: assessmentId
+      in: path
+      required: true
+      schema: { type: string, pattern: '^asm_[0-9A-HJKMNP-TV-Z]{26}$' }
+    ReportId:
+      name: reportId
+      in: path
+      required: true
+      schema: { type: string, pattern: '^rpt_[0-9A-HJKMNP-TV-Z]{26}$' }
+    WatchlistId:
+      name: watchlistId
+      in: path
+      required: true
+      schema: { type: string, pattern: '^wl_[0-9A-HJKMNP-TV-Z]{26}$' }
+    Bbox:
+      name: bbox
+      in: query
+      description: minLon,minLat,maxLon,maxLat (WGS84)
+      schema: { type: string, pattern: '^-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?$' }
+      examples:
+        bornholm: { value: '13.5,54.5,16.5,56.0' }
+    From:
+      name: from
+      in: query
+      description: Inclusive start, RFC 3339 UTC
+      schema: { type: string, format: date-time }
+    To:
+      name: to
+      in: query
+      description: Exclusive end, RFC 3339 UTC
+      schema: { type: string, format: date-time }
+    Cursor:
+      name: cursor
+      in: query
+      description: Opaque cursor from `next_cursor`
+      schema: { type: string }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 500, default: 50 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      description: Retries with the same key within 24 h return the original response.
+      schema: { type: string, maxLength: 128 }
+
+  responses:
+    Problem:
+      description: Error (RFC 9457)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    RateLimited:
+      description: Rate limit exceeded
+      headers:
+        Retry-After: { schema: { type: integer } }
+        RateLimit-Limit: { schema: { type: integer } }
+        RateLimit-Remaining: { schema: { type: integer } }
+        RateLimit-Reset: { schema: { type: integer } }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri-reference, examples: ['https://carpathum.eu/problems/insufficient-window'] }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        request_id: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              pointer: { type: string }
+              detail: { type: string }
+
+    Page:
+      type: object
+      required: [data, next_cursor]
+      properties:
+        data: { type: array, items: {} }
+        next_cursor: { type: [string, 'null'] }
+
+    Bbox:
+      type: array
+      minItems: 4
+      maxItems: 4
+      items: { type: number }
+      description: '[minLon, minLat, maxLon, maxLat]'
+
+    TimeRange:
+      type: object
+      required: [from, to]
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+
+    GeoJsonGeometry:
+      type: object
+      required: [type]
+      description: Any RFC 7946 geometry
+      properties:
+        type: { type: string, enum: [Point, LineString, Polygon, MultiPoint, MultiLineString, MultiPolygon] }
+        coordinates: {}
+
+    Illustrative:
+      type: boolean
+      default: false
+      description: |
+        True when the item belongs to a constructed or modified demo scenario case.
+        Clients MUST display an "Illustrative scenario" label wherever it is true.
+
+    VesselIdValue:
+      type: string
+      pattern: '^vsl_[0-9A-HJKMNP-TV-Z]{26}$'
+
+    Source:
+      type: object
+      required: [id, name, licence, commercial_use, raw_redistribution, demo_only, attribution]
+      properties:
+        id: { type: string, examples: [src_dma] }
+        name: { type: string }
+        kind: { type: string, enum: [ais, imagery, aircraft, sanctions, registry, osint, owner_upload] }
+        licence: { type: string, examples: ['CC-BY-4.0', 'ODbL-1.0', 'OGL-UK-3.0', 'unverified'] }
+        commercial_use: { type: boolean }
+        raw_redistribution: { type: boolean }
+        demo_only: { type: boolean }
+        attribution: { type: string }
+        url: { type: string, format: uri }
+
+    ServiceStatus:
+      type: object
+      required: [api_version, mode, sources]
+      properties:
+        api_version: { type: string }
+        mode: { type: string, enum: [live, record, offline] }
+        versions:
+          type: object
+          properties:
+            ruleset: { type: string }
+            policy: { type: string }
+            wording: { type: string }
+            code_git_sha: { type: string }
+        sources:
+          type: array
+          items:
+            type: object
+            required: [source_id, state]
+            properties:
+              source_id: { type: string }
+              state: { type: string, enum: [ok, degraded, down, stale, disabled] }
+              last_data_at: { type: [string, 'null'], format: date-time }
+              open_gaps:
+                type: array
+                items: { $ref: '#/components/schemas/CoverageGap' }
+
+    CoverageGap:
+      type: object
+      required: [source_id, from, reason]
+      properties:
+        source_id: { type: string }
+        from: { type: string, format: date-time }
+        to: { type: [string, 'null'], format: date-time }
+        area: { $ref: '#/components/schemas/GeoJsonGeometry' }
+        reason: { type: string, enum: [outage, reconnect, archive_missing, rate_limited, licence_block, not_recorded] }
+
+    VesselIdentity:
+      type: object
+      required: [valid_from, source_id]
+      properties:
+        imo: { type: [string, 'null'], pattern: '^[0-9]{7}$' }
+        imo_check_digit_valid: { type: [boolean, 'null'] }
+        mmsi: { type: [string, 'null'], pattern: '^[0-9]{9}$' }
+        mmsi_mid_flag: { type: [string, 'null'], description: ISO 3166-1 alpha-2 implied by the MMSI MID }
+        name: { type: [string, 'null'] }
+        callsign: { type: [string, 'null'] }
+        flag: { type: [string, 'null'], description: ISO 3166-1 alpha-2 as declared }
+        ship_type: { type: [string, 'null'] }
+        length_m: { type: [number, 'null'] }
+        beam_m: { type: [number, 'null'] }
+        valid_from: { type: string, format: date-time }
+        valid_to: { type: [string, 'null'], format: date-time }
+        source_id: { type: string }
+
+    SanctionsHit:
+      type: object
+      required: [list_id, list_version, matched_on, listed_on]
+      properties:
+        list_id: { type: string, enum: [uk, ofac_sdn, eu_fsf, opensanctions_demo] }
+        list_version: { type: string }
+        entry_ref: { type: string }
+        matched_on: { type: string, enum: [imo, mmsi, name_fuzzy] }
+        listed_on: { type: string, format: date }
+        name_on_list: { type: string }
+
+    VesselSummary:
+      type: object
+      required: [id, current_identity]
+      properties:
+        id: { $ref: '#/components/schemas/VesselIdValue' }
+        current_identity: { $ref: '#/components/schemas/VesselIdentity' }
+        sanctioned: { type: boolean }
+        last_position:
+          type: [object, 'null']
+          properties:
+            time: { type: string, format: date-time }
+            geometry: { $ref: '#/components/schemas/GeoJsonGeometry' }
+        latest_verdict: { oneOf: [ { $ref: '#/components/schemas/VerdictClass' }, { type: 'null' } ] }
+        illustrative: { $ref: '#/components/schemas/Illustrative' }
+
+    Vessel:
+      allOf:
+        - $ref: '#/components/schemas/VesselSummary'
+        - type: object
+          properties:
+            identities: { type: array, items: { $ref: '#/components/schemas/VesselIdentity' } }
+            sanctions: { type: array, items: { $ref: '#/components/schemas/SanctionsHit' } }
+            identity_limitations:
+              type: array
+              items: { type: string }
+              examples: [['Ownership and insurer registry not connected; rules R14/R15 not evaluated.']]
+
+    TrackFeatureCollection:
+      type: object
+      required: [type, features]
+      properties:
+        type: { type: string, const: FeatureCollection }
+        features:
+          type: array
+          items:
+            type: object
+            required: [type, geometry, properties]
+            properties:
+              type: { type: string, const: Feature }
+              geometry: { $ref: '#/components/schemas/GeoJsonGeometry' }
+              properties:
+                type: object
+                required: [time, source_id]
+                properties:
+                  time: { type: string, format: date-time }
+                  sog_kn: { type: [number, 'null'] }
+                  cog_deg: { type: [number, 'null'] }
+                  heading_deg: { type: [number, 'null'] }
+                  source_id: { type: string }
+        redacted_segments:
+          type: array
+          description: Segments omitted for licence reasons, summarised instead of shown
+          items:
+            type: object
+            properties:
+              source_id: { type: string }
+              from: { type: string, format: date-time }
+              to: { type: string, format: date-time }
+              position_count: { type: integer }
+        attribution: { type: array, items: { type: string } }
+
+    Scene:
+      type: object
+      required: [id, mission, product_id, acquired_at, footprint, source_id, status]
+      properties:
+        id: { type: string }
+        mission: { type: string, enum: [S1, S2] }
+        platform: { type: string, examples: [S1A, S1C, S2B] }
+        product_id: { type: string }
+        acquired_at: { type: string, format: date-time, description: Microsecond precision }
+        orbit_direction: { type: string, enum: [ascending, descending] }
+        footprint: { $ref: '#/components/schemas/GeoJsonGeometry' }
+        source_id: { type: string }
+        status: { type: string, enum: [found, downloading, downloaded, processing, processed, failed, purged] }
+        detection_count: { type: [integer, 'null'] }
+        illustrative: { $ref: '#/components/schemas/Illustrative' }
+
+    MatchClass:
+      type: string
+      enum: [matched, dark, fake_position, undetermined]
+      description: |
+        matched — radar ship + matching AIS; dark — radar ship, no AIS;
+        fake_position — AIS position with no radar ship within tolerance;
+        undetermined — tolerance conditions not met (small vessel, shore/edge, no reliable AIS).
+
+    MatchFeatureCollection:
+      type: object
+      required: [type, features, scene_id]
+      properties:
+        type: { type: string, const: FeatureCollection }
+        scene_id: { type: string }
+        acquired_at: { type: string, format: date-time }
+        features:
+          type: array
+          items:
+            type: object
+            required: [type, geometry, properties]
+            properties:
+              type: { type: string, const: Feature }
+              geometry: { $ref: '#/components/schemas/GeoJsonGeometry' }
+              properties:
+                type: object
+                required: [class]
+                properties:
+                  class: { $ref: '#/components/schemas/MatchClass' }
+                  detection_id: { type: [string, 'null'] }
+                  vessel_id: { type: [string, 'null'] }
+                  mmsi: { type: [string, 'null'] }
+                  radar_length_m: { type: [number, 'null'] }
+                  ais_length_m: { type: [number, 'null'] }
+                  heading_deg: { type: [number, 'null'] }
+                  detector_confidence: { type: [number, 'null'], minimum: 0, maximum: 1 }
+                  cfar_agrees: { type: [boolean, 'null'] }
+                  distance_m: { type: [number, 'null'] }
+                  azimuth_shift_m: { type: [number, 'null'] }
+                  interp_method: { type: [string, 'null'], enum: [great_circle, dead_reckoning, none, null] }
+                  uncertainty_m: { type: [number, 'null'] }
+                  undetermined_reason: { type: [string, 'null'], enum: [below_resolution, near_shore, image_edge, no_reliable_ais, null] }
+                  illustrative: { $ref: '#/components/schemas/Illustrative' }
+
+    CellState:
+      type: string
+      enum: [clean, degraded, jammed, unknown]
+
+    CellFeatureCollection:
+      type: object
+      required: [type, features]
+      properties:
+        type: { type: string, const: FeatureCollection }
+        resolution: { type: integer, const: 5 }
+        window: { type: string, const: PT1H }
+        attribution: { type: array, items: { type: string } }
+        features:
+          type: array
+          items:
+            type: object
+            required: [type, id, geometry, properties]
+            properties:
+              type: { type: string, const: Feature }
+              id: { type: string, description: H3 index }
+              geometry: { $ref: '#/components/schemas/GeoJsonGeometry' }
+              properties:
+                type: object
+                required: [window_start, state, aircraft_n, degraded_n]
+                properties:
+                  window_start: { type: string, format: date-time }
+                  state: { $ref: '#/components/schemas/CellState' }
+                  aircraft_n: { type: integer }
+                  degraded_n: { type: integer }
+                  ratio: { type: [number, 'null'] }
+
+    CellStats:
+      type: object
+      required: [h3, from, to, days_observed, days_jammed]
+      properties:
+        h3: { type: string }
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        days_observed: { type: integer, description: Days with enough aircraft to decide }
+        days_jammed: { type: integer }
+        days_unknown: { type: integer }
+        jammed_share: { type: [number, 'null'], description: days_jammed / days_observed }
+
+    Anomaly:
+      type: object
+      required: [id, vessel_id, rule_id, time_range, status]
+      properties:
+        id: { type: string }
+        vessel_id: { $ref: '#/components/schemas/VesselIdValue' }
+        rule_id: { $ref: '#/components/schemas/RuleId' }
+        time_range: { $ref: '#/components/schemas/TimeRange' }
+        geometry: { $ref: '#/components/schemas/GeoJsonGeometry' }
+        status: { type: string, enum: [open, verified, cleared, expired] }
+        verified_by_scene_id: { type: [string, 'null'] }
+        next_pass_expected_at: { type: [string, 'null'], format: date-time }
+        illustrative: { $ref: '#/components/schemas/Illustrative' }
+
+    RuleId:
+      type: string
+      pattern: '^R(0[1-9]|1[0-9]|2[0-2])$'
+      description: Rule catalogue id (R01–R22), see methodology
+
+    VerdictClass:
+      type: string
+      enum:
+        - CLEAN
+        - INTERFERENCE_VICTIM_JAMMING
+        - INTERFERENCE_VICTIM_SPOOFING
+        - SELF_SPOOFING_SUSPECTED
+        - DARK_ACTIVITY_SUSPECTED
+        - INSUFFICIENT_EVIDENCE
+
+    Confidence:
+      type: string
+      enum: [low, medium, high]
+      description: |
+        Ordinal, set by explicit rules (not a calibrated probability). high = imagery
+        corroborates and coverage complete; medium = AIS-only, coverage complete;
+        low = material limitations.
+
+    AssessmentRequest:
+      type: object
+      required: [vessel_id, from, to]
+      properties:
+        vessel_id: { $ref: '#/components/schemas/VesselIdValue' }
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time, description: 'Window length 1 h – 90 days' }
+        include_osint: { type: boolean, default: true }
+
+    AssessmentSummary:
+      type: object
+      required: [id, status, vessel_id, window, created_at]
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [queued, running, done, failed] }
+        vessel_id: { $ref: '#/components/schemas/VesselIdValue' }
+        window: { $ref: '#/components/schemas/TimeRange' }
+        created_at: { type: string, format: date-time }
+        completed_at: { type: [string, 'null'], format: date-time }
+        verdict_class: { oneOf: [ { $ref: '#/components/schemas/VerdictClass' }, { type: 'null' } ] }
+        confidence: { oneOf: [ { $ref: '#/components/schemas/Confidence' }, { type: 'null' } ] }
+        illustrative: { $ref: '#/components/schemas/Illustrative' }
+
+    Assessment:
+      allOf:
+        - $ref: '#/components/schemas/AssessmentSummary'
+        - type: object
+          properties:
+            verdict: { oneOf: [ { $ref: '#/components/schemas/Verdict' }, { type: 'null' } ] }
+            evidence: { type: array, items: { $ref: '#/components/schemas/EvidenceItem' } }
+            osint: { $ref: '#/components/schemas/OsintSection' }
+            port_calls_detected:
+              type: array
+              description: Suggested sub-windows; detection itself may be affected by spoofing
+              items:
+                type: object
+                properties:
+                  port: { type: string }
+                  unlocode: { type: string }
+                  from: { type: string, format: date-time }
+                  to: { type: [string, 'null'], format: date-time }
+            data_coverage: { type: array, items: { $ref: '#/components/schemas/DataCoverage' } }
+            limitations: { type: array, items: { $ref: '#/components/schemas/Limitation' } }
+            error_rates: { type: array, items: { $ref: '#/components/schemas/ErrorRate' } }
+            manifest: { $ref: '#/components/schemas/Manifest' }
+            supersedes: { type: [string, 'null'] }
+            replays: { type: [string, 'null'], description: Original assessment id when this is a replay }
+            replay_diff:
+              type: [object, 'null']
+              properties:
+                verdict_changed: { type: boolean }
+                evidence_added: { type: array, items: { type: string } }
+                evidence_removed: { type: array, items: { type: string } }
+            report_id: { type: [string, 'null'] }
+            failure: { oneOf: [ { $ref: '#/components/schemas/Problem' }, { type: 'null' } ] }
+
+    Verdict:
+      type: object
+      required: [class, confidence, summary, policy_clause, policy_version, evidence_ids]
+      properties:
+        class: { $ref: '#/components/schemas/VerdictClass' }
+        confidence: { $ref: '#/components/schemas/Confidence' }
+        summary:
+          type: string
+          description: Graded, non-accusatory sentence rendered from versioned templates
+          examples: ['Position loss between 06:10 and 07:45 UTC is consistent with GNSS jamming affecting multiple vessels in the area.']
+        policy_clause: { type: string, examples: [P4] }
+        policy_version: { type: string }
+        evidence_ids: { type: array, items: { type: string }, description: Evidence that satisfied the clause }
+        ordering_score_uncalibrated:
+          type: [number, 'null']
+          description: For ordering within a class only. Not a probability.
+
+    EvidenceItem:
+      type: object
+      required: [id, rule_id, rule_version, polarity, strength, text, sources, innocent_explanations]
+      properties:
+        id: { type: string }
+        rule_id: { $ref: '#/components/schemas/RuleId' }
+        rule_version: { type: string }
+        title: { type: string }
+        polarity: { type: string, enum: [incriminating, exculpatory, neutral] }
+        strength: { type: string, enum: [weak, moderate, strong] }
+        time_range: { $ref: '#/components/schemas/TimeRange' }
+        geometry: { $ref: '#/components/schemas/GeoJsonGeometry' }
+        text: { type: string, description: Graded wording from template }
+        params: { type: object, additionalProperties: true, description: Structured values used in the text }
+        innocent_explanations:
+          type: array
+          items:
+            type: object
+            required: [id, label, status]
+            properties:
+              id: { type: string }
+              label: { type: string }
+              status: { type: string, enum: [ruled_out, not_ruled_out, not_checkable] }
+              basis: { type: string }
+        neighbour_test:
+          type: [object, 'null']
+          properties:
+            result: { type: string, enum: [shared, alone, no_neighbours] }
+            neighbours_considered: { type: integer }
+            neighbours_affected: { type: integer }
+            radius_nm: { type: number }
+        sources: { type: array, items: { type: string }, description: source ids }
+        scene_id: { type: [string, 'null'] }
+        detection_ids: { type: array, items: { type: string } }
+        crop_url: { type: [string, 'null'], format: uri-reference }
+        illustrative: { $ref: '#/components/schemas/Illustrative' }
+
+    OsintSection:
+      type: object
+      description: Supporting only. Never decides the verdict class. Vessel facts only.
+      properties:
+        summary: { type: string, examples: ['2 sightings, 1 verified'] }
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, url, collected_at, archive_sha256, verification]
+            properties:
+              id: { type: string }
+              url: { type: string, format: uri }
+              collected_at: { type: string, format: date-time }
+              archive_sha256: { type: string }
+              claimed_place: { type: [string, 'null'] }
+              claimed_time: { type: [string, 'null'], format: date-time }
+              verification: { type: string, enum: [unverified, verified, contradicted] }
+              verified_by: { type: [string, 'null'], description: e.g. scene id or official notice }
+
+    DataCoverage:
+      type: object
+      required: [source_id, kind, state]
+      properties:
+        source_id: { type: string }
+        kind: { type: string }
+        state: { type: string, enum: [complete, partial, missing, stale] }
+        positions_in_window: { type: [integer, 'null'] }
+        gaps: { type: array, items: { $ref: '#/components/schemas/CoverageGap' } }
+        data_as_of: { type: [string, 'null'], format: date-time }
+
+    Limitation:
+      type: object
+      required: [code, text]
+      properties:
+        code:
+          type: string
+          examples: [registry_not_connected, no_imagery_in_window, our_outage_overlaps_gap, no_neighbours, below_radar_resolution, demo_only_source_excluded, sanctions_list_stale]
+        text: { type: string }
+        affects_rules: { type: array, items: { $ref: '#/components/schemas/RuleId' } }
+
+    ErrorRate:
+      type: object
+      required: [component, metric, status]
+      properties:
+        component: { type: string, examples: [detector.skylight, detector.cfar, match.ais_radar, rule.R08, policy.victim_jamming] }
+        metric: { type: string, enum: [precision, recall, false_positive_rate, false_negative_rate] }
+        status: { type: string, enum: [measured, not_yet_measured] }
+        value: { type: [number, 'null'], minimum: 0, maximum: 1 }
+        sample_size: { type: [integer, 'null'] }
+        method: { type: [string, 'null'] }
+        dataset: { type: [string, 'null'] }
+        measured_at: { type: [string, 'null'], format: date }
+
+    Manifest:
+      type: object
+      required: [sha256, ruleset_version, policy_version, wording_version, code_git_sha, inputs]
+      properties:
+        sha256: { type: string, description: Hash of this manifest (JCS) }
+        ruleset_version: { type: string }
+        policy_version: { type: string }
+        wording_version: { type: string }
+        code_git_sha: { type: string }
+        models:
+          type: array
+          items:
+            type: object
+            required: [name, weights_sha256]
+            properties:
+              name: { type: string }
+              weights_sha256: { type: string }
+        sanctions_list_versions: { type: object, additionalProperties: { type: string } }
+        inputs:
+          type: array
+          items:
+            type: object
+            required: [source_id, table, row_count, sha256]
+            properties:
+              source_id: { type: string }
+              table: { type: string }
+              time_range: { $ref: '#/components/schemas/TimeRange' }
+              area: { $ref: '#/components/schemas/GeoJsonGeometry' }
+              row_count: { type: integer }
+              sha256: { type: string }
+        mode: { type: string, enum: [live, offline] }
+
+    Report:
+      type: object
+      required: [id, assessment_id, created_at, json_sha256, signature, key_id, links]
+      properties:
+        id: { type: string }
+        assessment_id: { type: string }
+        created_at: { type: string, format: date-time }
+        json_sha256: { type: string }
+        pdf_sha256: { type: [string, 'null'] }
+        signature: { type: string, description: 'Ed25519 over "<json_sha256>.<pdf_sha256>", base64url' }
+        key_id: { type: string }
+        demo: { type: boolean, description: True when demo-only sources contributed }
+        links:
+          type: object
+          properties:
+            json: { type: string, format: uri-reference }
+            html: { type: string, format: uri-reference }
+            pdf: { type: string, format: uri-reference }
+            verify: { type: string, format: uri-reference }
+
+    ReportDocument:
+      type: object
+      description: Canonical report (RFC 8785). This exact JSON is hashed and signed.
+      required: [report_id, generated_at, assessment, vessel, attribution, disclaimer]
+      properties:
+        report_id: { type: string }
+        generated_at: { type: string, format: date-time }
+        assessment: { $ref: '#/components/schemas/Assessment' }
+        vessel: { $ref: '#/components/schemas/Vessel' }
+        attribution: { type: array, items: { type: string } }
+        disclaimer: { type: string }
+        demo: { type: boolean }
+
+    VerificationResult:
+      type: object
+      required: [valid, checks]
+      properties:
+        valid: { type: boolean }
+        report_id: { type: [string, 'null'] }
+        key_id: { type: [string, 'null'] }
+        checks:
+          type: array
+          items:
+            type: object
+            required: [name, ok]
+            properties:
+              name: { type: string, enum: [json_hash, pdf_hash, signature, key_known, not_revoked] }
+              ok: { type: boolean }
+              detail: { type: string }
+
+    Jwks:
+      type: object
+      required: [keys]
+      properties:
+        keys:
+          type: array
+          items:
+            type: object
+            required: [kty, crv, x, kid]
+            properties:
+              kty: { type: string, const: OKP }
+              crv: { type: string, const: Ed25519 }
+              x: { type: string }
+              kid: { type: string }
+              use: { type: string, const: sig }
+              not_after: { type: [string, 'null'], format: date-time }
+
+    Watchlist:
+      type: object
+      required: [id, name, created_at]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        created_at: { type: string, format: date-time }
+        vessels: { type: array, items: { $ref: '#/components/schemas/VesselSummary' } }
+
+    EventType:
+      type: string
+      enum: [assessment.completed, watch.status_changed, vessel.sanctions_listed, interference.zone_changed]
+
+    Event:
+      type: object
+      required: [id, type, created_at, data]
+      properties:
+        id: { type: string, pattern: '^evt_[0-9A-HJKMNP-TV-Z]{26}$' }
+        type: { $ref: '#/components/schemas/EventType' }
+        created_at: { type: string, format: date-time }
+        data:
+          type: object
+          additionalProperties: true
+          description: Ids and summary fields only (e.g. vessel_id, assessment_id, previous/new verdict class)
+
+    WebhookEndpoint:
+      type: object
+      required: [id, url, events, created_at]
+      properties:
+        id: { type: string }
+        url: { type: string, format: uri }
+        events: { type: array, items: { $ref: '#/components/schemas/EventType' } }
+        created_at: { type: string, format: date-time }
+        disabled: { type: boolean }
+
+    Job:
+      type: object
+      required: [id, kind, status, created_at]
+      properties:
+        id: { type: string }
+        kind: { type: string }
+        status: { type: string, enum: [queued, running, done, failed] }
+        attempts: { type: integer }
+        created_at: { type: string, format: date-time }
+        finished_at: { type: [string, 'null'], format: date-time }
+        error: { type: [string, 'null'] }
+
+    TokenResponse:
+      type: object
+      required: [access_token, token_type, expires_in]
+      properties:
+        access_token: { type: string }
+        token_type: { type: string, const: Bearer }
+        expires_in: { type: integer }
+        refresh_token: { type: string }
+        scope: { type: string }
+
+    Principal:
+      type: object
+      required: [kind, org_id, roles]
+      properties:
+        kind: { type: string, enum: [user, api_key, anonymous_demo] }
+        user_id: { type: [string, 'null'] }
+        org_id: { type: string }
+        roles: { type: array, items: { type: string, enum: [admin, analyst, underwriter, owner] } }
+        scopes: { type: array, items: { type: string } }
+
+    DemoScenario:
+      type: object
+      required: [title, window, bbox, scene, cases, illustrative_notice]
+      properties:
+        title: { type: string }
+        window: { $ref: '#/components/schemas/TimeRange' }
+        bbox: { $ref: '#/components/schemas/Bbox' }
+        scene: { $ref: '#/components/schemas/Scene' }
+        illustrative_notice: { type: string }
+        cases:
+          type: array
+          items:
+            type: object
+            required: [label, vessel, assessment_id, expected_verdict, illustrative]
+            properties:
+              label: { type: string }
+              vessel: { $ref: '#/components/schemas/VesselSummary' }
+              assessment_id: { type: string }
+              expected_verdict: { $ref: '#/components/schemas/VerdictClass' }
+              illustrative: { $ref: '#/components/schemas/Illustrative' }
+        teaser:
+          type: object
+          description: Black Sea live AIS view (demo_only source)
+          properties:
+            region: { type: string, examples: ['Constanța / Sulina'] }
+            bbox: { $ref: '#/components/schemas/Bbox' }
+            source_id: { type: string, examples: [src_aisstream] }
