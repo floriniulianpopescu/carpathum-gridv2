@@ -7,11 +7,18 @@
     "db:migrate": "bun run db/migrate.ts",
     "recorder": "bun run src/recorder/main.ts",
     "coverage:dma": "bun run scripts/check-dma-coverage.ts",
-    "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "typecheck": "bun run --cwd ../packages/api-types gen && tsc --noEmit",
+    "test": "bun test",
+    "api": "bun run src/api/main.ts"
   },
   "devDependencies": {
-    "@types/bun": "1.2.21",
-    "typescript": "5.9.2"
+    "@types/bun": "1.4.4",
+    "typescript": "5.9.2",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1"
+  },
+  "dependencies": {
+    "hono": "4.13.18",
+    "@carpathum/api-types": "workspace:*"
   }
 }

@@ -384,6 +384,27 @@ Each refinement below came from running the engine on all 29 vessels in the scen
 
 ---
 
+### 9.1 API as implemented (hackathon, contract `1.0.0-preview.3`)
+- **Stack:** Hono on Bun (`src/api/`). Types are generated from `openapi.yaml` into `@carpathum/api-types` (`bun run gen`).
+- **Contract tests:** `test/api.test.ts` validates every response body against the schema the contract declares for that operation and status (Ajv, JSON Schema 2020-12). They caught three drifts during development, all fixed:
+  - undeclared `undetermined_reason` values
+  - day-only `data_as_of` values
+  - a timeout on synchronous assessment
+- **Built:**
+  - health, status, sources, `/v1/me`, events
+  - vessels: search, detail, track
+  - scenes, detections layer, interference cells and per-cell stats
+  - assessments: create, get with ETag, list, replay with an on-read `replay_diff`
+  - watchlists
+- **Answering 501 with a problem document:** everything else in the contract, until it's built (reports, signing keys, crops, tiles, demo, webhooks, push, OAuth, uploads, back-fills, jobs). Never a silent 404.
+- **Assessments are computed synchronously.** `POST /v1/assessments` returns `200` with a `done` assessment (reused when the manifest hash matches). `Idempotency-Key` is kept in memory for 24 h; persistence is roadmap.
+- **Auth:**
+  - API keys `cg_<env>_<id>_<secret>`, argon2id hash stored (`scripts/create-api-key.ts` prints the key once).
+  - Scopes: `read`, `assess`, `watch`, `internal`, `admin`.
+  - Successful verification is cached for 60 s, but **revocation is checked on every request** (the smoke test found a 60 s window, now covered by a regression test).
+- **Track licence enforcement (O19):** positions from sources with `raw_redistribution = false` (DMA) are returned only to principals with the `internal` scope (our team, demo laptop). Everyone else gets `redacted_segments`. `demo_only` sources appear only in offline/demo mode.
+- **Rate limits:** 600/min per key, 60/min per IP for public endpoints; `RateLimit-*` headers, `429` with `Retry-After`.
+
 ## 10. Compliance (Q25–Q27)
 
 - **GDPR.** We track vessels, not people. There are no crew or person profiles. ICAO aircraft IDs are hashed with a rotating salt. OSINT stores vessel facts only. Uploads strip personal fields.
@@ -460,4 +481,5 @@ Each refinement below came from running the engine on all 29 vessels in the scen
 | O16 | R04 false-positive rate unknown. After refinement, 1 of 29 vessels on the demo scene; ground truth needed | Evaluation harness (§12) with labelled gaps; keep R04 `moderate` and never decisive alone. |
 | O17 | **Real, named, unlisted vessels** can receive graded evidence (e.g. CORE AXIS: R04, `INSUFFICIENT_EVIDENCE`) | Decide before the pitch whether demo screens show real names for non-listed vessels, or mask them (MMSI/name hidden) outside authenticated use. |
 | O18 | EU vessel listings | **Resolved (2026-11-29, pointed out by the user):** the EU Sanctions Map publishes a consolidated `.xlsx` of Reg. 833/2014 Annex XLII vessels (entry number, name at designation, IMO, date of application, OJ link), ingested as `eu_vessels`. Notes: 674 entries; the file's Last-Modified date (2026-08-19) is stored as the publisher date, and versions older than 60 days at the window end produce `sanctions_list_stale`; two typo'd dates are normalised with a recorded note; it's a convenience consolidation, so the Official Journal is the legal reference; reuse terms assumed under the Commission reuse policy, **to verify**. 6 of the 7 listed vessels in the demo AIS are EU-listed. |
+| O19 | DMA terms for showing tracks (raw positions) to customers are not verified; the API therefore gives raw DMA tracks only to `internal` principals | Read the DMA terms of use; if display is allowed, set `src_dma.raw_redistribution = true` (data change, no code change). |
 | R1 | **No live AIS recording** (user decision 2026-11-29). There is no own recorded history; the demo relies on DMA backfill only. The Black Sea (Constanța/Sulina) teaser has no live data: show it as a "next region" slide or drop it from the demo. | Revisit after the pitch; the recorder code is ready (`bun run recorder`). |
