@@ -4,6 +4,7 @@
  */
 import { destination, distanceM, interpolateGc, type LonLat } from "../geo/geodesy";
 import { type AisFix, positionAt } from "../geo/interpolate";
+import { listSource } from "../ref/lists";
 import { flagFromMmsi, isoFromCountryName, MID_TABLE_VERSION, midOf } from "../ref/mid";
 import { type AssessmentContext, interferenceAt, shoreDistanceM } from "./context";
 import { darkSts, encounter, matching, neighbour, track as trackCfg } from "./ruleset";
@@ -46,8 +47,9 @@ const m = (
  *   R04 v3: reception required along the likely path; minimum over the evaluated part only
  *   R04 v4 / R21 v2: continuous reception; small/leisure craft and near-shore silences excluded
  *   R04 v5 / R21 v3: steady own reception required before/after the silence
+ *   R12 v2: one finding per distinct listed name across lists; R22 v2: EU "applying from" label
  */
-const VERSIONS: Record<string, string> = { R04: "5", R21: "3" };
+const VERSIONS: Record<string, string> = { R04: "5", R21: "3", R12: "2", R22: "2" };
 
 export const CATALOGUE: RuleManifest[] = [
   m(
@@ -913,32 +915,44 @@ function complianceRules(ctx: AssessmentContext, ev: Evidence[], lim: Limitation
             matched_on: h.matchedOn,
             name_on_list: h.nameOnList,
             listed_on: h.listedOn,
+            // The EU file publishes the date the measures apply from, not a designation date.
+            listed_label: h.listId === "eu_vessels" ? "measures applying from" : "designated",
           },
-          sources: [h.listId === "uk" ? "src_uk_sanctions" : "src_ofac_sdn", ...ctx.trackSources],
+          sources: [listSource(h.listId), ...ctx.trackSources],
         }),
       );
     }
     const names = ctx.vessel.names.map((n) => n.toUpperCase());
     if (h.nameOnList && names.length && !names.includes(h.nameOnList.toUpperCase())) {
-      ev.push(
-        base("R12", "R12.name_differs_from_listing", ctx, {
-          compliance: true,
-          params: {
-            broadcast_name: ctx.vessel.names.join(" / "),
-            name_on_list: h.nameOnList,
-            list: h.listId,
-          },
-          sources: [h.listId === "uk" ? "src_uk_sanctions" : "src_ofac_sdn", ...ctx.trackSources],
-          innocentExplanations: [
-            ie(
-              "rename",
-              "Legitimate rename",
-              "not_checkable",
-              "The ship registry is not connected; rename history cannot be checked.",
-            ),
-          ],
-        }),
+      // One R12 per distinct listed name: the same name on several lists is one finding.
+      const same = ev.find(
+        (e) =>
+          e.ruleId === "R12" &&
+          String(e.params.name_on_list).toUpperCase() === h.nameOnList?.toUpperCase(),
       );
+      if (same) {
+        same.params.list = `${same.params.list},${h.listId}`;
+        same.sources = [...new Set([...same.sources, listSource(h.listId)])];
+      } else
+        ev.push(
+          base("R12", "R12.name_differs_from_listing", ctx, {
+            compliance: true,
+            params: {
+              broadcast_name: ctx.vessel.names.join(" / "),
+              name_on_list: h.nameOnList,
+              list: h.listId,
+            },
+            sources: [listSource(h.listId), ...ctx.trackSources],
+            innocentExplanations: [
+              ie(
+                "rename",
+                "Legitimate rename",
+                "not_checkable",
+                "The ship registry is not connected; rename history cannot be checked.",
+              ),
+            ],
+          }),
+        );
     }
     const listFlag = isoFromCountryName(h.flagOnList);
     const midFlag = flagFromMmsi(ctx.vessel.mmsi);
@@ -954,7 +968,7 @@ function complianceRules(ctx: AssessmentContext, ev: Evidence[], lim: Limitation
             list: h.listId,
             mid_table: MID_TABLE_VERSION,
           },
-          sources: [h.listId === "uk" ? "src_uk_sanctions" : "src_ofac_sdn"],
+          sources: [listSource(h.listId)],
           innocentExplanations: [
             ie(
               "recent_reflag",

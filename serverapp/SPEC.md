@@ -163,7 +163,7 @@ Raw observation tables are **append-only** (Q16). The application DB role has no
 | Sentinel STAC search | hourly | one manual search | Copernicus Data Space: free, commercial OK | retry; scene `status=failed` |
 | Scene download + detection | on new scene in AOI | one scene, AOI crop | CDSE OData/S3 | job retry ×8 |
 | Interference grid | every 5 min → 1 h cells | the scene day | adsb.lol: **ODbL, see open question O1** | gap row for the cell/window |
-| Sanctions | daily 03:00 UTC + manual | once | UK (OGL), OFAC SDN, EU FSF | keep the previous version; flag stale after 48 h |
+| Sanctions | daily 03:00 UTC + manual | once | UK (OGL), OFAC SDN, EU Annex XLII vessels (EU Sanctions Map `.xlsx`, reuse terms to verify); EU FSF has no vessels | keep the previous version; `sanctions_list_stale` when a version is > 60 days old at the window end |
 | Matching + rules | after each scene / anomaly | scripted | — | — |
 | Outbox delivery | every 10 s | demo | — | retry with backoff for 24 h, then `dead` |
 
@@ -459,5 +459,5 @@ Each refinement below came from running the engine on all 29 vessels in the scen
 | O15 | Rule versions must be bumped by hand when logic changes; forgetting reuses stale verdicts | CI check: hash each rule module's source and fail if it changed without a version bump. |
 | O16 | R04 false-positive rate unknown. After refinement, 1 of 29 vessels on the demo scene; ground truth needed | Evaluation harness (§12) with labelled gaps; keep R04 `moderate` and never decisive alone. |
 | O17 | **Real, named, unlisted vessels** can receive graded evidence (e.g. CORE AXIS: R04, `INSUFFICIENT_EVIDENCE`) | Decide before the pitch whether demo screens show real names for non-listed vessels, or mask them (MMSI/name hidden) outside authenticated use. |
-| O18 | EU vessel listings (Reg. 833/2014 port-access annex) are not in the EU FSF file (21 IMO mentions only) | Ingest the annex from the Official Journal / EU sanctions map as a separate source. Until then, `source_not_connected`. |
+| O18 | EU vessel listings | **Resolved (2026-11-29, pointed out by the user):** the EU Sanctions Map publishes a consolidated `.xlsx` of Reg. 833/2014 Annex XLII vessels (entry number, name at designation, IMO, date of application, OJ link), ingested as `eu_vessels`. Notes: 674 entries; the file's Last-Modified date (2026-08-19) is stored as the publisher date, and versions older than 60 days at the window end produce `sanctions_list_stale`; two typo'd dates are normalised with a recorded note; it's a convenience consolidation, so the Official Journal is the legal reference; reuse terms assumed under the Commission reuse policy, **to verify**. 6 of the 7 listed vessels in the demo AIS are EU-listed. |
 | R1 | **No live AIS recording** (user decision 2026-11-29). There is no own recorded history; the demo relies on DMA backfill only. The Black Sea (Constanța/Sulina) teaser has no live data: show it as a "next region" slide or drop it from the demo. | Revisit after the pitch; the recorder code is ready (`bun run recorder`). |

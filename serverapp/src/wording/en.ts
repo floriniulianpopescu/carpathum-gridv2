@@ -3,9 +3,10 @@
  * "could not". A test rejects banned words. Versioned: stamped on every assessment.
  */
 import type { Decision } from "../policy/v1";
+import { LIST_LABEL } from "../ref/lists";
 import type { Evidence } from "../rules/types";
 
-export const WORDING_VERSION = "en-2026.11.29-4";
+export const WORDING_VERSION = "en-2026.11.29-5";
 
 export const BANNED = [
   /\billegal/i,
@@ -40,16 +41,16 @@ const T: Record<string, string> = {
   "R01.dark_target_alongside":
     "At {image_time} radar shows a {target_length_m} m target without AIS {distance_m} m from this vessel, which was moving at {vessel_speed_kn} kn. This is consistent with a ship-to-ship meeting with a vessel not broadcasting AIS.",
   "R22.listed_and_active":
-    "The vessel's {matched_on} matches entry {entry_ref} on the {list} sanctions list (version {list_version}; designated {listed_on}, listed name {name_on_list}). The vessel broadcast AIS positions during the assessment window.",
+    "The vessel's {matched_on} matches entry {entry_ref} on the {list} sanctions list (version {list_version}; {listed_label} {listed_on}, listed name {name_on_list}). The vessel broadcast AIS positions during the assessment window.",
   "R12.name_differs_from_listing":
-    "The broadcast name ({broadcast_name}) differs from the name on the {list} sanctions list ({name_on_list}) for the same identifier. A legitimate rename cannot be checked because the ship registry is not connected.",
+    "The broadcast name ({broadcast_name}) differs from the name on the {list} sanctions list(s) ({name_on_list}) for the same identifier. A legitimate rename cannot be checked because the ship registry is not connected.",
   "R13.mid_differs_from_list_flag":
     "The MMSI country code ({mid} → {mid_flag}) differs from the flag recorded on the {list} sanctions list ({list_flag}). This may reflect a re-flag not yet reflected in the list.",
   "R16.slow_encounter_listed":
     "This vessel stayed within {max_distance_m} m of MMSI {other_mmsi} ({other_name_on_list}, on the {other_list} sanctions list) at low speed for {minutes} minutes. This is consistent with a ship-to-ship meeting.",
 };
 
-const LISTS: Record<string, string> = { uk: "UK", ofac_sdn: "OFAC SDN" };
+const LISTS = LIST_LABEL;
 
 export function render(e: Evidence): string {
   const t = T[e.template];
@@ -57,7 +58,11 @@ export function render(e: Evidence): string {
   return t.replace(/\{(\w+)\}/g, (_, k: string) => {
     const v = e.params[k];
     if (v === null || v === undefined) return k === "listed_on" ? "date not published" : "unknown";
-    if (k === "list" || k === "other_list") return LISTS[String(v)] ?? String(v);
+    if (k === "list" || k === "other_list")
+      return String(v)
+        .split(",")
+        .map((x) => LISTS[x] ?? x)
+        .join(" and ");
     if (k === "matched_on") return v === "imo" ? "IMO number" : v === "mmsi" ? "MMSI" : String(v);
     return String(v);
   });

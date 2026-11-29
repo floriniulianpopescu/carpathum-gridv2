@@ -393,6 +393,56 @@ describe("imagery and compliance rules", () => {
     expect(r.evidence.every((e) => e.compliance)).toBe(true);
   });
 
+  test("same listed name on EU and UK → one R12 naming both lists; R13 still checked for the UK flag", () => {
+    const r = evaluate(
+      ctx({
+        vessel: {
+          id: "vsl_G",
+          mmsi: 273124520,
+          imo: "9308950",
+          names: ["GELIOS"],
+          lengthM: 245,
+          shipType: "Tanker",
+          illustrative: false,
+        },
+        sanctions: [
+          {
+            listId: "eu_vessels",
+            listVersion: "2026-08-19:a",
+            entryRef: "XLII-388",
+            matchedOn: "imo",
+            nameOnList: "Seasons I",
+            flagOnList: null,
+            listedOn: "2025-07-20",
+          },
+          {
+            listId: "uk",
+            listVersion: "2026-11-26:b",
+            entryRef: "RUS3142",
+            matchedOn: "imo",
+            nameOnList: "SEASONS I",
+            flagOnList: "Panama",
+            listedOn: "2025-10-15",
+          },
+        ],
+      }),
+    );
+    expect(rules(r.evidence)).toEqual([
+      "R12:incriminating",
+      "R13:incriminating",
+      "R22:incriminating",
+      "R22:incriminating",
+    ]);
+    const r12 = r.evidence.find((e) => e.ruleId === "R12");
+    expect(r12?.params.list).toBe("eu_vessels,uk");
+    expect(render(r12 as Evidence)).toContain("EU (Reg. 833/2014 Annex XLII) and UK");
+    expect(
+      render(
+        r.evidence.find((e) => e.ruleId === "R22" && e.params.list === "eu_vessels") as Evidence,
+      ),
+    ).toContain("measures applying from 2025-07-20");
+  });
+
   test("slow sustained encounter with a listed vessel → R16; passing traffic → nothing", () => {
     const me = trackFrom(15.5, 55.2, 120, null, 90, 0.3);
     const other: NeighbourTrack = {

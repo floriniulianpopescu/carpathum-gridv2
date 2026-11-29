@@ -3,13 +3,14 @@
  *   UK Sanctions List CSV (OGL v3): rows with Designation Type = Ship, one entry per Unique ID.
  *   OFAC SDN CSV (US public domain): SDN_Type = vessel; IMO/MMSI are in the Remarks text;
  *     the CSV does not publish designation dates (listed_on = NULL).
- *   EU FSF: persons/entities only. EU shadow-fleet VESSEL listings (Reg. 833/2014 annex)
- *     are not in this file → stated limitation, no vessel entries produced.
+ *   EU FSF: persons/entities only (no vessel listings).
+ *   EU designated vessels: Reg. 833/2014 Annex XLII via the EU Sanctions Map consolidated .xlsx
+ *     (entry number, name at designation, IMO, date of application, Official Journal link).
  */
 import { parseCsv } from "../lib/csv";
 
 export interface SanctionedVessel {
-  list_id: "uk" | "ofac_sdn";
+  list_id: "uk" | "ofac_sdn" | "eu_vessels";
   entry_ref: string;
   name: string | null;
   aliases: string[];
@@ -146,6 +147,64 @@ export function parseOfac(text: string): SanctionedVessel[] {
         vess_flag: r[9] ?? "",
         remarks,
       },
+    });
+  }
+  return out;
+}
+
+/** "25.6.2024" → 2024-06-25. Tolerates stray punctuation and "24102025" (ddmmyyyy), with a note. */
+export function parseEuDate(raw: string): { date: string | null; note: string | null } {
+  const t = raw.trim();
+  const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(t);
+  const fmt = (d: string, mo: string, y: string) =>
+    `${y}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}`;
+  if (m) return { date: fmt(m[1] as string, m[2] as string, m[3] as string), note: null };
+  const cleaned = t.replace(/[^\d.]/g, "");
+  const m2 = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(cleaned);
+  if (m2)
+    return {
+      date: fmt(m2[1] as string, m2[2] as string, m2[3] as string),
+      note: `normalised from ${JSON.stringify(raw)}`,
+    };
+  const m3 = /^(\d{2})(\d{2})(\d{4})$/.exec(cleaned);
+  if (m3)
+    return {
+      date: fmt(m3[1] as string, m3[2] as string, m3[3] as string),
+      note: `read as ddmmyyyy from ${JSON.stringify(raw)}`,
+    };
+  return { date: null, note: `unparsed date ${JSON.stringify(raw)}` };
+}
+
+/** Rows from the EU consolidated vessel sheet (first column = Annex XLII entry number). */
+export function parseEuVessels(rows: string[][]): SanctionedVessel[] {
+  const out: SanctionedVessel[] = [];
+  for (const r of rows) {
+    const num = (r[0] ?? "").trim();
+    if (!/^\d+$/.test(num)) continue;
+    const imo = (r[2] ?? "").replace(/\D/g, "");
+    const { date, note } = parseEuDate(r[3] ?? "");
+    const raw: Record<string, string> = {
+      entry: num,
+      name: r[1] ?? "",
+      imo: r[2] ?? "",
+      date_of_application: r[3] ?? "",
+      official_journal: r[4] ?? "",
+    };
+    if (note) raw.date_parse_note = note;
+    out.push({
+      list_id: "eu_vessels",
+      entry_ref: `XLII-${num}`,
+      name: clean(r[1]),
+      aliases: [],
+      imo: imo.length === 7 ? imo : null,
+      mmsi: null,
+      flag: null,
+      previous_flags: null,
+      ship_type: null,
+      length_m: null,
+      regime: "Council Regulation (EU) No 833/2014, Annex XLII",
+      listed_on: date,
+      raw,
     });
   }
   return out;

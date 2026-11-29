@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Carpathum Grid API
-  version: 1.0.0-preview.2
+  version: 1.0.0-preview.3
   summary: Maritime risk intelligence — interference victims vs deliberate position hiding.
   description: |
     Every verdict is backed by evidence items, a stated confidence and per-component
@@ -1134,7 +1134,7 @@ components:
       type: object
       required: [list_id, list_version, matched_on, listed_on]
       properties:
-        list_id: { type: string, enum: [uk, ofac_sdn, eu_fsf, opensanctions_demo] }
+        list_id: { type: string, enum: [uk, ofac_sdn, eu_vessels, eu_fsf, opensanctions_demo], description: 'eu_vessels added in 1.0.0-preview.3 (Reg. 833/2014 Annex XLII via the EU Sanctions Map consolidated file).' }
         list_version: { type: string }
         entry_ref: { type: string }
         matched_on: { type: string, enum: [imo, mmsi, name_fuzzy] }
@@ -1519,6 +1519,7 @@ components:
       properties:
         sha256: { type: string, description: Hash of this manifest (JCS) }
         ruleset_version: { type: string }
+        runner_version: { type: string, description: Version of the assessment runner's own logic; part of the manifest hash. Added in 1.0.0-preview.3. }
         rule_versions:
           type: object
           additionalProperties: { type: string }

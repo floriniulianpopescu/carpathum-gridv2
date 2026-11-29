@@ -7,6 +7,7 @@ import type { SQL } from "bun";
 import { audit } from "../lib/audit";
 import { newId } from "../lib/ids";
 import { decide, POLICY_VERSION } from "../policy/v1";
+import { LIST_LABEL, listSource } from "../ref/lists";
 import { MID_TABLE_VERSION } from "../ref/mid";
 import { CATALOGUE, evaluate } from "../rules/rules";
 import { RULESET_VERSION } from "../rules/ruleset";
@@ -14,7 +15,14 @@ import { render, summary, WORDING_VERSION } from "../wording/en";
 import { buildContext } from "./context-db";
 
 const MIN_WINDOW_MS = 3_600_000;
+/**
+ * Version of the runner's own logic (coverage, limitations it adds, error-rate block). Part of the
+ * manifest hash, like rule versions. 1.1: stale sanctions-list limitation.
+ */
+export const RUNNER_VERSION = "1.1";
 const MAX_WINDOW_MS = 90 * 86_400_000;
+/** A sanctions list version older than this at the end of the window is reported as stale. */
+const STALE_LIST_MS = 60 * 86_400_000;
 
 export class AssessmentInputError extends Error {}
 
@@ -82,6 +90,7 @@ export async function createAssessment(
   }));
   const manifestBody = {
     ruleset_version: RULESET_VERSION,
+    runner_version: RUNNER_VERSION,
     rule_versions: Object.fromEntries(CATALOGUE.map((r) => [r.id, r.version])),
     policy_version: POLICY_VERSION,
     wording_version: WORDING_VERSION,
@@ -161,15 +170,29 @@ export async function createAssessment(
       gaps: [],
       data_as_of: null,
     },
-    ...Object.entries(ctx.sanctionsVersions).map(([list, version]) => ({
-      source_id: list === "uk" ? "src_uk_sanctions" : "src_ofac_sdn",
-      kind: "sanctions",
-      state: "complete",
-      positions_in_window: null,
-      gaps: [],
-      data_as_of: version.split(":")[0] ?? null,
-    })),
+    ...Object.entries(ctx.sanctionsVersions).map(([list, version]) => {
+      const asOf = version.split(":")[0] ?? null;
+      const stale = asOf !== null && to - Date.parse(asOf) > STALE_LIST_MS;
+      return {
+        source_id: listSource(list),
+        kind: "sanctions",
+        state: stale ? "stale" : "complete",
+        positions_in_window: null,
+        gaps: [],
+        data_as_of: asOf,
+      };
+    }),
   ];
+  for (const [list, version] of Object.entries(ctx.sanctionsVersions)) {
+    const asOf = version.split(":")[0] ?? "";
+    if (to - Date.parse(asOf) > STALE_LIST_MS) {
+      limitations.push({
+        code: "sanctions_list_stale",
+        text: `The ${LIST_LABEL[list] ?? list} list version used dates from ${asOf}, more than ${STALE_LIST_MS / 86_400_000} days before the end of the window; later designations may be missing.`,
+        affectsRules: ["R16", "R22"],
+      });
+    }
+  }
   const errorRates = ["detector.cfar", "match.ais_radar", "rule.R04", "rule.R08", "policy.v1"].map(
     (component) => ({
       component,
