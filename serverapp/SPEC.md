@@ -40,7 +40,13 @@ Every endpoint in `openapi.yaml` carries `x-stage: hackathon | roadmap`. Roadmap
 - Nothing illustrative is ever presented as observed fact.
 
 **Chosen scene (decided 2026-11-29 after the O4 check):**
-- **Scene:** `S1D_IW_GRDH_1SDV_20261126T163557_20261126T163622_005641_00AD28_8538_CO`, acquired 2026-11-26 16:35:57 UTC, ascending.
+- **Scene:** `S1D_IW_GRDH_1SDV_20261126T163557_20261126T163622_005641_00AD28_8538_COG` (STAC item ID), acquired 2026-11-26 16:35:57–16:36:22 UTC, ascending, relative orbit 175. Internal ID `scn_01M8JSHABDG425Q3V0ZC3DGR4W`.
+- **Imagery (decided 2026-11-29):** Sentinel Hub Process API, not the OData product download. The OAuth client is rejected for OData (401); user tokens would be needed.
+  - Output: sigma0 (ellipsoid, linear) VV + VH + dataMask, FLOAT32, orthorectified with COPERNICUS_30, about 10 m pixels in EPSG:4326 (evalscript `carpathum s1-sigma0 v1`).
+  - 81 tiles of 0.25° × 0.15°; tiles outside the footprint are skipped. 78.4 % of pixels are valid.
+  - The time filter must be shifted 1 s earlier (`processTimeWindow()`): Sentinel Hub matches slice start at ms precision.
+  - **PU spent: about 3,870.** About 1,950 of that was wasted by the unshifted window (73/81 empty tiles, superseded in the audit log); about 1,920 went on the data in use.
+  - Per-detection acquisition time is interpolated along track between scene start and end (25 s span), because the Process API output has no azimuth-time annotation.
 - **AOI:** the Bornholm strip, 14.7–16.5°E × 54.3–56.2°N. This is where the DMA archive has AIS.
 - **Measured coverage:** 67 distinct MMSIs and 13,871 DMA positions within ±30 min of the pass. DMA coverage ends at about 16.5°E.
 - **Consequence:** cases that would normally sit near Kaliningrad or Gdańsk can't use real AIS. That covers the R06 area-spoofing cluster and any R18 fake port call. Those cases must be built in the Bornholm strip and flagged `illustrative: true`, or dropped.
@@ -401,4 +407,4 @@ There is no numeric probability until we have calibrated it. An uncalibrated `or
 | O9 | IMO GISIS automated-lookup terms | Unverified, so not used. |
 | O10 | DMA timestamps assumed UTC; the DMA README doesn't state the zone | Verify against radar detections (a 1 h offset would displace moving ships by kilometres). |
 | O11 | At H3 res 5 / 1 h most sea cells have fewer than 5 aircraft and come out `unknown` (Bornholm strip, 26 Nov 16:00 UTC: 108 of 110 cells) | Add a coarser rollup (res 4 and/or 6 h, plus daily) for the "jammed X % of days" statistic; keep res 5 / 1 h for per-voyage evidence. |
-| R1 | No AIS recorder running yet (Q8: spec first): our own history starts only once this spec is approved | Start the recorder right after approval. |
+| R1 | **No live AIS recording** (user decision 2026-11-29). There is no own recorded history; the demo relies on DMA backfill only. The Black Sea (Constanța/Sulina) teaser has no live data: show it as a "next region" slide or drop it from the demo. | Revisit after the pitch; the recorder code is ready (`bun run recorder`). |

@@ -1,0 +1,38 @@
+[project]
+name = "carpathum-imagery"
+version = "0.1.0"
+description = "Carpathum Grid imagery worker: pixels only (scene tiles, ship detection, crops). SPEC §2."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "numpy>=2.1",
+  "scipy>=1.14",
+  "rasterio>=1.4",
+  "psycopg[binary]>=3.2",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.3", "ruff>=0.8", "pyright>=1.1.390"]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/carpathum_imagery"]
+
+[tool.uv]
+# Supply-chain rule: only resolve releases at least two weeks old.
+exclude-newer = "2026-11-15T00:00:00Z"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "S", "RUF"]
+ignore = ["S101"]
+
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
