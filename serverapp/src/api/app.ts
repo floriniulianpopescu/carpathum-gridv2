@@ -3,6 +3,7 @@
  * responses are validated against it in tests (test/api.test.ts).
  */
 import { Hono } from "hono";
+import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { newId } from "../lib/ids";
 import { log } from "../lib/log";
@@ -64,6 +65,31 @@ export function createApp(d: Deps) {
       key: c.get("principal")?.keyId ?? null,
     });
   });
+
+  // CORS for our own clients only (desktop webview, local dev, the static site): explicit allowlist.
+  const origins = (
+    process.env.CORS_ORIGINS ?? "tauri://localhost,http://tauri.localhost,http://localhost:1420"
+  )
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+  app.use(
+    "*",
+    cors({
+      origin: (o) => (origins.includes(o) ? o : null),
+      allowHeaders: ["Authorization", "Content-Type", "Idempotency-Key", "If-None-Match"],
+      exposeHeaders: [
+        "ETag",
+        "Location",
+        "RateLimit-Limit",
+        "RateLimit-Remaining",
+        "RateLimit-Reset",
+        "Retry-After",
+        "X-Request-Id",
+      ],
+      maxAge: 600,
+    }),
+  );
 
   app.use("*", auth(d.sql, { public: (path) => PUBLIC.some((r) => r.test(path)) }));
   app.use("/v1/*", rateLimit({ perMinute: 600, demoPerMinute: 60 }));

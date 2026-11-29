@@ -1,0 +1,13 @@
+{
+  "name": "@carpathum/api-client",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0",
+    "@carpathum/api-types": "workspace:*"
+  }
+}

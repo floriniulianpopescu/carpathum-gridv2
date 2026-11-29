@@ -1,0 +1,9 @@
+{
+  "name": "@carpathum/tokens",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Design tokens shared by the desktop app, the static site and (generated) the Android theme.",
+  "exports": {
+    "./tokens.css": "./tokens.css"
+  }
+}

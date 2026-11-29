@@ -1,0 +1,71 @@
+@import "tailwindcss";
+@import "@carpathum/tokens/tokens.css";
+@import "@carpathum/ui/ui.css";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--cg-bg);
+  color: var(--cg-text);
+  font-family: var(--cg-font);
+  font-size: 14px;
+}
+a {
+  color: var(--cg-accent);
+}
+input,
+select,
+button {
+  font: inherit;
+}
+.btn {
+  border: 1px solid var(--cg-border);
+  background: var(--cg-surface);
+  color: var(--cg-text);
+  padding: 6px 12px;
+  border-radius: var(--cg-radius);
+  cursor: pointer;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.btn.primary {
+  background: var(--cg-text);
+  color: var(--cg-bg);
+  border-color: var(--cg-text);
+}
+.field {
+  border: 1px solid var(--cg-border);
+  background: var(--cg-surface);
+  color: var(--cg-text);
+  padding: 6px 10px;
+  border-radius: var(--cg-radius);
+}
+.card {
+  background: var(--cg-surface);
+  border: 1px solid var(--cg-border);
+  border-radius: var(--cg-radius);
+  padding: 14px 16px;
+}
+.banner {
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.banner.offline {
+  background: #e8a33d;
+  color: #1b2430;
+}
+.banner.error {
+  background: var(--cg-incriminating);
+  color: #fff;
+}
+:focus-visible {
+  outline: 2px solid var(--cg-accent);
+  outline-offset: 2px;
+}

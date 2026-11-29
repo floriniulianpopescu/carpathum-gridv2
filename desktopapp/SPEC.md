@@ -109,6 +109,27 @@ desktopapp/
 
 `.env.example`: `VITE_DEFAULT_API_BASE=http://localhost:8080`. There are no secrets. Updater signing keys exist only in CI.
 
+## 7.1 Implementation status (first build, 2026-11-29)
+**Built:**
+- **Sign-in:** OAuth 2.1 + PKCE in the system browser. The loopback listener is in Rust and has 4 tests. The refresh token is in the OS keychain (keyring 3.6, Secret Service / Credential Manager / Keychain); the access token is in memory only.
+- **Sign-out:** revokes the token family and wipes the query cache.
+- **Screens:**
+  - vessel search with the demo scenario list
+  - vessel view: identity, sanctions, map with track and radar detections, assess a UTC window, history, add to watchlist
+  - assessment viewer: shared `AssessmentView`, authenticated crops, evidence map
+  - billable "Create report" with a confirmation, "Save signed PDF" (the server's exact bytes) and signature verification
+  - watchlists, status and server settings
+- **Shared packages:** `@carpathum/api-client` (typed from the contract, one refresh on 401), `@carpathum/ui` (verdict, evidence, report viewer, map) and `@carpathum/tokens`.
+- **Server change:** CORS with an explicit allowlist (`CORS_ORIGINS`).
+- **CI:** `.github/workflows/desktop.yml` (checks on PR; Linux and Windows bundles on tag `desktop-v*`).
+
+**Deviations from this spec (open):**
+- **D-1 Basemap:** a bundled Natural Earth land layer (339 KB GeoJSON, public domain), not PMTiles. It works offline and needs no key; PMTiles needs the `pmtiles` tool and a planet extract. Imagery tiles (`/v1/tiles/imagery`) aren't built server-side yet, so the map shows detections and the report shows crops.
+- **D-2 Offline cache:** queries are cached **in memory only**. Persisting opened assessments and reports to the app-data dir (§4) is not built yet. The offline banner and the "no writes offline" rule exist.
+- **D-3 Updater:** not wired yet (§5 says wired but off). No updater key is needed until it is.
+- **D-4 Tests:** Vitest unit tests and Rust tests exist; the Playwright smoke test (§6) doesn't yet.
+- **DO1 (WebKitGTK + MapLibre performance):** not yet checked on a real screen; needs a person to open the app.
+
 ## 8. Open questions
 
 | # | Item |

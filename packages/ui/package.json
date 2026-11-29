@@ -1,0 +1,26 @@
+{
+  "name": "@carpathum/ui",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "description": "React components shared by the desktop app and the static site (map, verdict, evidence, report viewer).",
+  "exports": {
+    ".": "./src/index.ts",
+    "./ui.css": "./src/ui.css",
+    "./land.json": "./src/assets/land.json"
+  },
+  "peerDependencies": {
+    "react": "19.1.10",
+    "maplibre-gl": "6.18.0"
+  },
+  "dependencies": {
+    "@carpathum/api-client": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/geojson": "7946.0.16",
+    "react": "19.1.10",
+    "maplibre-gl": "6.18.0",
+    "typescript": "5.9.2"
+  }
+}
