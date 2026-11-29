@@ -1,0 +1,20 @@
+# Local / demo-laptop stack (SPEC §13). The api, worker and imagery services are added in later PRs.
+services:
+  postgres:
+    image: timescale/timescaledb-ha:pg17
+    environment:
+      POSTGRES_USER: carpathum
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-carpathum}
+      POSTGRES_DB: carpathum
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/home/postgres/pgdata
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U carpathum -d carpathum"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
