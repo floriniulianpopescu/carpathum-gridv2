@@ -1,0 +1,69 @@
+/* Carpathum Grid design tokens. Verdict colours are never used alone: always with a text label. */
+:root {
+  --cg-bg: #f4f6f9;
+  --cg-surface: #ffffff;
+  --cg-surface-2: #eef1f5;
+  --cg-text: #1b2430;
+  --cg-text-muted: #55606e;
+  --cg-border: #d3d9e1;
+  --cg-accent: #2b6cb0;
+  --cg-sea: #e3edf6;
+  --cg-land: #d9d4c7;
+  --cg-land-line: #a89f8a;
+  --cg-track: #2b6cb0;
+  --cg-radar: #d08c1a;
+  --cg-illustrative: #c43c9f;
+  --cg-incriminating: #b3412f;
+  --cg-exculpatory: #2f7d4f;
+  --cg-verdict-clean: #2f7d4f;
+  --cg-verdict-victim: #2b6cb0;
+  --cg-verdict-suspected: #b3412f;
+  --cg-verdict-insufficient: #7a6a2c;
+  --cg-cell-jammed: rgba(179, 65, 47, 0.45);
+  --cg-cell-degraded: rgba(208, 140, 26, 0.35);
+  --cg-radius: 6px;
+  --cg-font: "Inter", "DejaVu Sans", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --cg-bg: #12171e;
+    --cg-surface: #1a212b;
+    --cg-surface-2: #222b37;
+    --cg-text: #e7ecf2;
+    --cg-text-muted: #9aa6b4;
+    --cg-border: #313c4a;
+    --cg-accent: #6aa6e8;
+    --cg-sea: #16202b;
+    --cg-land: #2f3a46;
+    --cg-land-line: #4c5a69;
+    --cg-track: #6aa6e8;
+    --cg-incriminating: #e27b69;
+    --cg-exculpatory: #6cc08f;
+    --cg-verdict-clean: #6cc08f;
+    --cg-verdict-victim: #6aa6e8;
+    --cg-verdict-suspected: #e27b69;
+    --cg-verdict-insufficient: #d4c37a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --cg-bg: #12171e;
+  --cg-surface: #1a212b;
+  --cg-surface-2: #222b37;
+  --cg-text: #e7ecf2;
+  --cg-text-muted: #9aa6b4;
+  --cg-border: #313c4a;
+  --cg-accent: #6aa6e8;
+  --cg-sea: #16202b;
+  --cg-land: #2f3a46;
+  --cg-land-line: #4c5a69;
+  --cg-track: #6aa6e8;
+  --cg-incriminating: #e27b69;
+  --cg-exculpatory: #6cc08f;
+  --cg-verdict-clean: #6cc08f;
+  --cg-verdict-victim: #6aa6e8;
+  --cg-verdict-suspected: #e27b69;
+  --cg-verdict-insufficient: #d4c37a;
+  color-scheme: dark;
+}

@@ -1,0 +1,124 @@
+.cg-badge {
+  display: inline-block;
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--cg-border);
+  color: var(--cg-text-muted);
+  white-space: nowrap;
+}
+.cg-badge.incriminating {
+  border-color: var(--cg-incriminating);
+  color: var(--cg-incriminating);
+}
+.cg-badge.exculpatory {
+  border-color: var(--cg-exculpatory);
+  color: var(--cg-exculpatory);
+}
+.cg-badge.illustrative {
+  background: var(--cg-illustrative);
+  border-color: var(--cg-illustrative);
+  color: #fff;
+  font-weight: 600;
+}
+.cg-badge.sanctioned {
+  background: var(--cg-incriminating);
+  border-color: var(--cg-incriminating);
+  color: #fff;
+  font-weight: 600;
+}
+.cg-verdict {
+  border: 2px solid var(--cg-border);
+  border-left-width: 8px;
+  border-radius: var(--cg-radius);
+  padding: 14px 16px;
+  background: var(--cg-surface);
+}
+.cg-verdict.clean {
+  border-color: var(--cg-verdict-clean);
+}
+.cg-verdict.victim {
+  border-color: var(--cg-verdict-victim);
+}
+.cg-verdict.suspected {
+  border-color: var(--cg-verdict-suspected);
+}
+.cg-verdict.insufficient {
+  border-color: var(--cg-verdict-insufficient);
+}
+.cg-verdict h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+.cg-verdict p {
+  margin: 4px 0;
+}
+.cg-muted {
+  color: var(--cg-text-muted);
+  font-size: 13px;
+}
+.cg-ev {
+  border-left: 3px solid var(--cg-border);
+  padding: 4px 0 4px 12px;
+  margin: 12px 0;
+}
+.cg-ev h4 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.cg-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  margin: 6px 0;
+}
+.cg-table th,
+.cg-table td {
+  border: 1px solid var(--cg-border);
+  padding: 4px 6px;
+  text-align: left;
+  vertical-align: top;
+}
+.cg-table th {
+  background: var(--cg-surface-2);
+}
+.cg-section h2 {
+  font-size: 16px;
+  margin: 20px 0 6px;
+  border-bottom: 1px solid var(--cg-border);
+  padding-bottom: 4px;
+}
+.cg-crop {
+  width: 256px;
+  height: 256px;
+  border-radius: 4px;
+  border: 1px solid var(--cg-border);
+}
+.cg-map {
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  border-radius: var(--cg-radius);
+  overflow: hidden;
+}
+.cg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--cg-text-muted);
+  margin-top: 6px;
+}
+.cg-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
