@@ -1,0 +1,17 @@
+{
+  "name": "carpathum-grid",
+  "private": true,
+  "packageManager": "bun@1.4.4",
+  "workspaces": [
+    "serverapp",
+    "packages/*"
+  ],
+  "scripts": {
+    "check": "biome check . && bun run --filter '*' typecheck",
+    "format": "biome format --write .",
+    "test": "bun run --filter '*' test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.2.4"
+  }
+}

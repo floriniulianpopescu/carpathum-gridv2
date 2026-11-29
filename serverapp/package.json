@@ -1,0 +1,17 @@
+{
+  "name": "@carpathum/serverapp",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "db:up": "docker compose up -d postgres",
+    "db:migrate": "bun run db/migrate.ts",
+    "recorder": "bun run src/recorder/main.ts",
+    "coverage:dma": "bun run scripts/check-dma-coverage.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@types/bun": "1.2.21",
+    "typescript": "5.9.2"
+  }
+}
