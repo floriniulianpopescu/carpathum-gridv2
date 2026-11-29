@@ -14,13 +14,18 @@ import {
   NavigationControl,
   Popup,
   ScaleControl,
+  setWorkerUrl,
 } from "maplibre-gl";
+// MapLibre 6 ships its worker as a separate ES module that bundlers do not emit on their own:
+// let Vite bundle it (with the shared chunk it imports) and tell MapLibre where it is.
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useEffect, useRef } from "react";
 import land from "./assets/land.json";
 import { matchLabel } from "./labels";
 
 type FC = GeoJSON.FeatureCollection;
 const EMPTY: FC = { type: "FeatureCollection", features: [] };
+setWorkerUrl(workerUrl);
 
 export interface VesselMapProps {
   track?: FC | null;
@@ -177,6 +182,8 @@ export function VesselMap({
       center: [16, 55.3],
       zoom: 6,
     });
+    // Surface map errors (style, worker, WebGL) instead of failing silently.
+    m.on("error", (e) => console.warn("[map]", e.error?.message ?? e));
     m.addControl(new NavigationControl({ showCompass: false }), "top-right");
     m.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
     m.on("click", "detections", (ev: MapLayerMouseEvent) => {

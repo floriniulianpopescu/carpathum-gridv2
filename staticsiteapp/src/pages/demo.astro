@@ -1,0 +1,18 @@
+---
+import DemoExplorer from "../components/DemoExplorer";
+import scenario from "../data/demo/scenario.json";
+import Base from "../layouts/Base.astro";
+---
+<Base title="Demo" description="Real Sentinel-1 radar, real AIS and real sanctions lists over the southern Baltic, with three clearly labelled illustrative cases." wide>
+  <div class="wrap" style="padding-top:12px">
+    <h1 style="font-size:1.7rem;margin:.6rem 0">{scenario.title}</h1>
+    <p class="notice">{scenario.illustrative_notice}</p>
+    <p class="cg-muted">This page is a snapshot of the API's public demo; nothing here calls a server. Select a case to see the verdict, the evidence behind it, what was ruled out, and the limits of what the data can show.</p>
+  </div>
+  <div class="wrap" style="max-width:1400px;margin-top:14px">
+    <DemoExplorer client:only="react" base={import.meta.env.BASE_URL.replace(/\/?$/, "/")} />
+  </div>
+  <style is:global>
+    @media (max-width: 860px) { .demo-grid { grid-template-columns: 1fr !important; } }
+  </style>
+</Base>

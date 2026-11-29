@@ -5,7 +5,8 @@
   "workspaces": [
     "serverapp",
     "packages/*",
-    "desktopapp"
+    "desktopapp",
+    "staticsiteapp"
   ],
   "scripts": {
     "check": "biome check . && bun run --filter '*' typecheck",

@@ -1,0 +1,14 @@
+---
+import Base from "../layouts/Base.astro";
+import { contactEmail } from "../lib";
+
+const subject = encodeURIComponent("Carpathum Grid pilot");
+---
+<Base title="Request a pilot" description="Run Carpathum Grid on your own voyages.">
+  <h1>Request a pilot</h1>
+  <p>We are looking for underwriters, P&amp;I clubs, brokers and shipowners who want to run Carpathum Grid on their own voyages.</p>
+  {contactEmail ? <p><a class="btn primary" href={`mailto:${contactEmail}?subject=${subject}`}>Email us</a></p> : <p class="notice">A contact address is coming soon.</p>}
+  <h2>Useful to include</h2>
+  <ul><li>Your organisation and role</li><li>The areas and time span you care about</li><li>Whether you need reports, the API, or both</li></ul>
+  <p class="cg-muted">Writing to us shares your email address and whatever you include; we use it only to reply. No form, no tracking.</p>
+</Base>

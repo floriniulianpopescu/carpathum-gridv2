@@ -1,0 +1,11 @@
+{
+ "generated_at": "2026-11-29T09:39:27.406Z",
+ "api_version": "1.0.0-preview.5",
+ "versions": {
+  "ruleset": "2026.11.29-7",
+  "policy": "v1.1",
+  "wording": "en-2026.11.29-5",
+  "code_git_sha": "d00b3e3cce20fa5f0f798c40848daa10c6ee3655"
+ },
+ "source": "local serverapp, demo data"
+}

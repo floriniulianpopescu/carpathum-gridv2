@@ -1,0 +1,463 @@
+{
+ "rules": [
+  {
+   "id": "R01",
+   "version": "2",
+   "title": "Dark ship-to-ship transfer",
+   "signal": "Radar target without AIS next to a slow or stopped vessel",
+   "needs": [
+    "detections",
+    "matches",
+    "ais"
+   ],
+   "weight": "strong",
+   "polarity": "incriminating",
+   "hackathon": "partial",
+   "innocentExplanations": [
+    {
+     "id": "sts_zone",
+     "label": "Official STS zone with AIS on"
+    },
+    {
+     "id": "tug_pilot",
+     "label": "Tug or pilot boat alongside"
+    },
+    {
+     "id": "fixed_structure",
+     "label": "Fixed structure (O12)"
+    }
+   ]
+  },
+  {
+   "id": "R02",
+   "version": "1",
+   "title": "Cargo loaded while dark",
+   "signal": "Draught increase after a dark period with no port call",
+   "needs": [
+    "ais_static",
+    "port_calls"
+   ],
+   "weight": "moderate",
+   "polarity": "incriminating",
+   "hackathon": "no",
+   "innocentExplanations": [
+    {
+     "id": "ballast",
+     "label": "Ballast adjustment"
+    },
+    {
+     "id": "entry_error",
+     "label": "Crew data-entry error"
+    }
+   ]
+  },
+  {
+   "id": "R03",
+   "version": "1",
+   "title": "Loitering at sea",
+   "signal": "Days of drifting outside anchorages, esp. at STS hotspots",
+   "needs": [
+    "ais",
+    "anchorages",
+    "weather"
+   ],
+   "weight": "weak",
+   "polarity": "incriminating",
+   "hackathon": "no",
+   "innocentExplanations": [
+    {
+     "id": "orders",
+     "label": "Waiting for orders or berth"
+    },
+    {
+     "id": "weather",
+     "label": "Sheltering from weather"
+    }
+   ]
+  },
+  {
+   "id": "R04",
+   "version": "5",
+   "title": "AIS gap where reception is good",
+   "signal": "Silence while other vessels nearby are received",
+   "needs": [
+    "ais",
+    "neighbours",
+    "interference",
+    "coverage_gaps"
+   ],
+   "weight": "moderate",
+   "polarity": "incriminating",
+   "hackathon": "yes",
+   "innocentExplanations": [
+    {
+     "id": "our_outage",
+     "label": "Outage of our own data source"
+    },
+    {
+     "id": "coverage_hole",
+     "label": "True coverage hole"
+    },
+    {
+     "id": "jamming",
+     "label": "GNSS interference in the area"
+    },
+    {
+     "id": "equipment",
+     "label": "Equipment failure"
+    }
+   ]
+  },
+  {
+   "id": "R05",
+   "version": "1",
+   "title": "Lone position jump / impossible speed",
+   "signal": "Track jumps further than physically possible; neighbours do not",
+   "needs": [
+    "ais",
+    "neighbours"
+   ],
+   "weight": "moderate",
+   "polarity": "incriminating",
+   "hackathon": "yes",
+   "innocentExplanations": [
+    {
+     "id": "single_receiver",
+     "label": "Single-receiver data glitch"
+    },
+    {
+     "id": "area_spoofing",
+     "label": "Area spoofing affecting several vessels"
+    }
+   ]
+  },
+  {
+   "id": "R06",
+   "version": "1",
+   "title": "Area-spoofing victim pattern",
+   "signal": "Several unrelated vessels jump to the same point at the same time",
+   "needs": [
+    "ais",
+    "neighbours"
+   ],
+   "weight": "strong",
+   "polarity": "exculpatory",
+   "hackathon": "yes",
+   "innocentExplanations": []
+  },
+  {
+   "id": "R07",
+   "version": "1",
+   "title": "Circle or frozen spoofing",
+   "signal": "Perfect circles / grid / fixed position while imagery shows empty sea",
+   "needs": [
+    "ais",
+    "imagery"
+   ],
+   "weight": "moderate",
+   "polarity": "incriminating",
+   "hackathon": "no",
+   "innocentExplanations": [
+    {
+     "id": "anchored",
+     "label": "Genuinely at anchor"
+    }
+   ]
+  },
+  {
+   "id": "R08",
+   "version": "1",
+   "title": "AIS here, radar nobody",
+   "signal": "No radar target within tolerance at the AIS position at image time",
+   "needs": [
+    "matches"
+   ],
+   "weight": "strong",
+   "polarity": "incriminating",
+   "hackathon": "yes",
+   "innocentExplanations": [
+    {
+     "id": "small_vessel",
+     "label": "Below radar resolution"
+    },
+    {
+     "id": "edge_shore",
+     "label": "Image edge or shore clutter"
+    },
+    {
+     "id": "association",
+     "label": "Radar target nearby outside strict tolerance"
+    }
+   ]
+  },
+  {
+   "id": "R09",
+   "version": "1",
+   "title": "Size mismatch / identity laundering",
+   "signal": "Radar length far from AIS-declared length",
+   "needs": [
+    "matches"
+   ],
+   "weight": "moderate",
+   "polarity": "incriminating",
+   "hackathon": "partial",
+   "innocentExplanations": [
+    {
+     "id": "measurement",
+     "label": "Radar length measurement error (O13 band)"
+    }
+   ]
+  },
+  {
+   "id": "R10",
+   "version": "1",
+   "title": "Identity cloning",
+   "signal": "Same MMSI/IMO broadcast from two places at once",
+   "needs": [
+    "ais"
+   ],
+   "weight": "strong",
+   "polarity": "incriminating",
+   "hackathon": "no",
+   "innocentExplanations": [
+    {
+     "id": "duplication",
+     "label": "Receiver or data duplication"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "version": "1",
+   "title": "Zombie or fake IMO",
+   "signal": "IMO fails the check digit or belongs to a scrapped ship",
+   "needs": [
+    "identities",
+    "registry"
+   ],
+   "weight": "moderate",
+   "polarity": "incriminating",
+   "hackathon": "partial",
+   "innocentExplanations": [
+    {
+     "id": "typo",
+     "label": "Typo in static data"
+    }
+   ]
+  },
+  {
+   "id": "R12",
+   "version": "2",
+   "title": "Identity swap / rename",
+   "signal": "Broadcast name differs from the name the same IMO was designated under",
+   "needs": [
+    "identities",
+    "sanctions"
+   ],
+   "weight": "weak",
+   "polarity": "incriminating",
+   "hackathon": "partial",
+   "innocentExplanations": [
+    {
+     "id": "rename",
+     "label": "Legitimate rename (registry not connected)"
+    }
+   ]
+  },
+  {
+   "id": "R13",
+   "version": "1",
+   "title": "Flag problems",
+   "signal": "MMSI country (MID) differs from the flag recorded for the vessel",
+   "needs": [
+    "mmsi",
+    "sanctions_flag"
+   ],
+   "weight": "weak",
+   "polarity": "incriminating",
+   "hackathon": "partial",
+   "innocentExplanations": [
+    {
+     "id": "recent_reflag",
+     "label": "Recent legitimate re-flag not yet updated"
+    }
+   ]
+  },
+  {
+   "id": "R14",
+   "version": "1",
+   "title": "Ownership or insurer red flags",
+   "signal": "Opaque owner change / non-mainstream insurer",
+   "needs": [
+    "registry"
+   ],
+   "weight": "moderate",
+   "polarity": "incriminating",
+   "hackathon": "no",
+   "innocentExplanations": [
+    {
+     "id": "sale",
+     "label": "Legitimate sale"
+    }
+   ]
+  },
+  {
+   "id": "R15",
+   "version": "1",
+   "title": "Old tanker entering risky trades",
+   "signal": "15+ year tanker newly trading to Russian ports with owner change",
+   "needs": [
+    "registry",
+    "port_calls"
+   ],
+   "weight": "weak",
+   "polarity": "incriminating",
+   "hackathon": "no",
+   "innocentExplanations": [
+    {
+     "id": "second_hand",
+     "label": "Legitimate second-hand trade"
+    }
+   ]
+  },
+  {
+   "id": "R16",
+   "version": "1",
+   "title": "Meeting a sanctioned vessel",
+   "signal": "Close, slow, sustained encounter with a listed vessel",
+   "needs": [
+    "ais",
+    "sanctions"
+   ],
+   "weight": "strong",
+   "polarity": "incriminating",
+   "hackathon": "yes",
+   "innocentExplanations": [
+    {
+     "id": "passing",
+     "label": "Passing traffic (requires low speed + duration)"
+    }
+   ]
+  },
+  {
+   "id": "R17",
+   "version": "1",
+   "title": "Hidden port call",
+   "signal": "Slow-down near Russian export ports, gap, reappears loaded",
+   "needs": [
+    "ports",
+    "ais_static"
+   ],
+   "weight": "moderate",
+   "polarity": "incriminating",
+   "hackathon": "no",
+   "innocentExplanations": [
+    {
+     "id": "delay",
+     "label": "Weather or traffic delay"
+    }
+   ]
+  },
+  {
+   "id": "R18",
+   "version": "1",
+   "title": "Fake port call (victim)",
+   "signal": "Track visits a port it never entered, together with neighbours",
+   "needs": [
+    "ports",
+    "neighbours",
+    "imagery"
+   ],
+   "weight": "strong",
+   "polarity": "exculpatory",
+   "hackathon": "no",
+   "innocentExplanations": []
+  },
+  {
+   "id": "R19",
+   "version": "1",
+   "title": "Destination games",
+   "signal": "Vague or changing destination",
+   "needs": [
+    "ais_static"
+   ],
+   "weight": "weak",
+   "polarity": "incriminating",
+   "hackathon": "no",
+   "innocentExplanations": [
+    {
+     "id": "commercial",
+     "label": "Normal commercial practice"
+    }
+   ]
+  },
+  {
+   "id": "R20",
+   "version": "1",
+   "title": "Loitering over cables or pipelines",
+   "signal": "Slow / anchor-drag pattern along a cable route",
+   "needs": [
+    "ais",
+    "cables"
+   ],
+   "weight": "moderate",
+   "polarity": "incriminating",
+   "hackathon": "no",
+   "innocentExplanations": [
+    {
+     "id": "permitted_anchoring",
+     "label": "Permitted anchoring"
+    }
+   ]
+  },
+  {
+   "id": "R21",
+   "version": "3",
+   "title": "Using jamming as cover",
+   "signal": "Gap inside an interference zone while neighbours are not affected",
+   "needs": [
+    "ais",
+    "interference",
+    "neighbours"
+   ],
+   "weight": "moderate",
+   "polarity": "incriminating",
+   "hackathon": "partial",
+   "innocentExplanations": [
+    {
+     "id": "receiver",
+     "label": "Unusual receiver genuinely affected"
+    }
+   ]
+  },
+  {
+   "id": "R22",
+   "version": "2",
+   "title": "Trading after designation",
+   "signal": "A listed vessel keeps operating",
+   "needs": [
+    "sanctions",
+    "ais"
+   ],
+   "weight": "strong",
+   "polarity": "incriminating",
+   "hackathon": "yes",
+   "innocentExplanations": []
+  }
+ ],
+ "titles": {
+  "R04.gap_good_reception": "AIS gap where reception is good",
+  "R04.silent_until_window_end": "AIS silent while reception is good",
+  "R04.gap_shared_interference": "AIS loss shared with nearby vessels in an interference zone",
+  "R21.gap_alone_in_interference": "AIS loss inside an interference zone, neighbours unaffected",
+  "R05.lone_jump": "Lone position jump",
+  "R06.shared_jump": "Position jump shared with unrelated vessels",
+  "R08.no_radar_target": "AIS position, no radar target",
+  "R08.radar_confirms": "Radar confirms the AIS position",
+  "R01.dark_target_alongside": "Radar target without AIS alongside",
+  "R22.listed_and_active": "Listed vessel active after designation",
+  "R12.name_differs_from_listing": "Broadcast name differs from the listed name",
+  "R13.mid_differs_from_list_flag": "MMSI country differs from the listed flag",
+  "R16.slow_encounter_listed": "Slow encounter with a listed vessel"
+ }
+}

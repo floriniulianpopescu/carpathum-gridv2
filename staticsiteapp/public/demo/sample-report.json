@@ -1,0 +1,473 @@
+{
+  "assessment": {
+    "completed_at": "2026-11-29T06:18:27.579Z",
+    "confidence": "high",
+    "created_at": "2026-11-29T06:18:27.579Z",
+    "data_coverage": [
+      {
+        "data_as_of": "2026-11-26T18:59:58.000Z",
+        "gaps": [],
+        "kind": "ais",
+        "positions_in_window": 2091,
+        "source_id": "src_dma",
+        "state": "complete"
+      },
+      {
+        "data_as_of": null,
+        "gaps": [],
+        "kind": "imagery",
+        "positions_in_window": null,
+        "source_id": "src_s1_cdse",
+        "state": "partial"
+      },
+      {
+        "data_as_of": null,
+        "gaps": [],
+        "kind": "interference",
+        "positions_in_window": null,
+        "source_id": "src_adsblol",
+        "state": "partial"
+      },
+      {
+        "data_as_of": "2026-08-19T00:00:00Z",
+        "gaps": [],
+        "kind": "sanctions",
+        "positions_in_window": null,
+        "source_id": "src_eu_vessels",
+        "state": "stale"
+      },
+      {
+        "data_as_of": "2026-11-29T00:00:00Z",
+        "gaps": [],
+        "kind": "sanctions",
+        "positions_in_window": null,
+        "source_id": "src_ofac_sdn",
+        "state": "complete"
+      },
+      {
+        "data_as_of": "2026-11-26T00:00:00Z",
+        "gaps": [],
+        "kind": "sanctions",
+        "positions_in_window": null,
+        "source_id": "src_uk_sanctions",
+        "state": "complete"
+      }
+    ],
+    "error_rates": [
+      {
+        "component": "detector.cfar",
+        "dataset": null,
+        "measured_at": null,
+        "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+        "metric": "false_positive_rate",
+        "sample_size": null,
+        "status": "not_yet_measured",
+        "value": null
+      },
+      {
+        "component": "match.ais_radar",
+        "dataset": null,
+        "measured_at": null,
+        "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+        "metric": "false_positive_rate",
+        "sample_size": null,
+        "status": "not_yet_measured",
+        "value": null
+      },
+      {
+        "component": "rule.R04",
+        "dataset": null,
+        "measured_at": null,
+        "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+        "metric": "false_positive_rate",
+        "sample_size": null,
+        "status": "not_yet_measured",
+        "value": null
+      },
+      {
+        "component": "rule.R08",
+        "dataset": null,
+        "measured_at": null,
+        "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+        "metric": "false_positive_rate",
+        "sample_size": null,
+        "status": "not_yet_measured",
+        "value": null
+      },
+      {
+        "component": "policy.v1",
+        "dataset": null,
+        "measured_at": null,
+        "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+        "metric": "false_positive_rate",
+        "sample_size": null,
+        "status": "not_yet_measured",
+        "value": null
+      }
+    ],
+    "evidence": [
+      {
+        "compliance": false,
+        "crop_url": null,
+        "detection_ids": ["det_01M8JT8RHJBYP174AJW9BCDGVN"],
+        "geometry": { "coordinates": [15.2839023112914, 54.738649502325664], "type": "Point" },
+        "id": "evd_01M8JZ8XBTN8HMG4B9W15Q59SG",
+        "illustrative": false,
+        "innocent_explanations": [],
+        "neighbour_test": null,
+        "params": {
+          "ais_length_m": 245,
+          "distance_m": 97,
+          "image_time": "2026-11-26T16:36:04Z",
+          "radar_length_m": 245
+        },
+        "polarity": "exculpatory",
+        "rule_id": "R08",
+        "rule_version": "1",
+        "scene_id": "scn_01M8JSHABDG425Q3V0ZC3DGR4W",
+        "sources": ["src_dma", "src_s1_cdse"],
+        "strength": "moderate",
+        "text": "At 2026-11-26T16:36:04Z Sentinel-1 radar shows a ship 97 m from the AIS position (radar length 245 m, AIS length 245 m). The AIS position is consistent with imagery.",
+        "time_range": { "from": "2026-11-26T16:36:04.887Z", "to": "2026-11-26T16:36:04.887Z" },
+        "title": "Radar confirms the AIS position"
+      },
+      {
+        "compliance": true,
+        "crop_url": null,
+        "detection_ids": [],
+        "id": "evd_01M8JZ8XBTR2C6Q1FN93NZ50GZ",
+        "illustrative": false,
+        "innocent_explanations": [],
+        "neighbour_test": null,
+        "params": {
+          "entry_ref": "XLII-388",
+          "list": "eu_vessels",
+          "list_version": "2026-08-19:a89d39fdfa09",
+          "listed_label": "measures applying from",
+          "listed_on": "2025-07-20",
+          "matched_on": "imo",
+          "name_on_list": "Seasons I"
+        },
+        "polarity": "incriminating",
+        "rule_id": "R22",
+        "rule_version": "2",
+        "scene_id": null,
+        "sources": ["src_eu_vessels", "src_dma"],
+        "strength": "strong",
+        "text": "The vessel's IMO number matches entry XLII-388 on the EU (Reg. 833/2014 Annex XLII) sanctions list (version 2026-08-19:a89d39fdfa09; measures applying from 2025-07-20, listed name Seasons I). The vessel broadcast AIS positions during the assessment window.",
+        "title": "Listed vessel active after designation"
+      },
+      {
+        "compliance": true,
+        "crop_url": null,
+        "detection_ids": [],
+        "id": "evd_01M8JZ8XBT4GKNFEDYZQ76V41A",
+        "illustrative": false,
+        "innocent_explanations": [
+          {
+            "basis": "The ship registry is not connected; rename history cannot be checked.",
+            "id": "rename",
+            "label": "Legitimate rename",
+            "status": "not_checkable"
+          }
+        ],
+        "neighbour_test": null,
+        "params": {
+          "broadcast_name": "GELIOS",
+          "list": "eu_vessels,uk",
+          "name_on_list": "Seasons I"
+        },
+        "polarity": "incriminating",
+        "rule_id": "R12",
+        "rule_version": "2",
+        "scene_id": null,
+        "sources": ["src_eu_vessels", "src_dma", "src_uk_sanctions"],
+        "strength": "weak",
+        "text": "The broadcast name (GELIOS) differs from the name on the EU (Reg. 833/2014 Annex XLII) and UK sanctions list(s) (Seasons I) for the same identifier. A legitimate rename cannot be checked because the ship registry is not connected.",
+        "title": "Broadcast name differs from the listed name"
+      },
+      {
+        "compliance": true,
+        "crop_url": null,
+        "detection_ids": [],
+        "id": "evd_01M8JZ8XBT81C7A5P8TCD00D0C",
+        "illustrative": false,
+        "innocent_explanations": [],
+        "neighbour_test": null,
+        "params": {
+          "entry_ref": "RUS3142",
+          "list": "uk",
+          "list_version": "2026-11-26:31152bd7481d",
+          "listed_label": "designated",
+          "listed_on": "2025-10-15",
+          "matched_on": "imo",
+          "name_on_list": "SEASONS I"
+        },
+        "polarity": "incriminating",
+        "rule_id": "R22",
+        "rule_version": "2",
+        "scene_id": null,
+        "sources": ["src_uk_sanctions", "src_dma"],
+        "strength": "strong",
+        "text": "The vessel's IMO number matches entry RUS3142 on the UK sanctions list (version 2026-11-26:31152bd7481d; designated 2025-10-15, listed name SEASONS I). The vessel broadcast AIS positions during the assessment window.",
+        "title": "Listed vessel active after designation"
+      },
+      {
+        "compliance": true,
+        "crop_url": null,
+        "detection_ids": [],
+        "id": "evd_01M8JZ8XBTVEF8QZWX568SA02W",
+        "illustrative": false,
+        "innocent_explanations": [
+          {
+            "basis": "The list's flag field may predate a re-flag.",
+            "id": "recent_reflag",
+            "label": "Recent legitimate re-flag not yet updated",
+            "status": "not_ruled_out"
+          }
+        ],
+        "neighbour_test": null,
+        "params": {
+          "list": "uk",
+          "list_flag": "PA",
+          "mid": "273",
+          "mid_flag": "RU",
+          "mid_table": "curated-2026.11.29",
+          "mmsi": "273124520"
+        },
+        "polarity": "incriminating",
+        "rule_id": "R13",
+        "rule_version": "1",
+        "scene_id": null,
+        "sources": ["src_uk_sanctions"],
+        "strength": "weak",
+        "text": "The MMSI country code (273 → RU) differs from the flag recorded on the UK sanctions list (PA). This may reflect a re-flag not yet reflected in the list.",
+        "title": "MMSI country differs from the listed flag"
+      }
+    ],
+    "failure": null,
+    "id": "asm_01M8JZ8XBTM12SR1BJ3QB2FFPW",
+    "illustrative": false,
+    "limitations": [
+      {
+        "affects_rules": ["R11", "R14", "R15"],
+        "code": "source_not_connected",
+        "text": "Ownership and insurer registry is not connected; the dependent rules were not evaluated."
+      },
+      {
+        "affects_rules": [],
+        "code": "source_not_connected",
+        "text": "STS-zone geometries is not connected; the dependent rules were not evaluated."
+      },
+      {
+        "affects_rules": [],
+        "code": "source_not_connected",
+        "text": "Fixed-structure registry (O12) is not connected; the dependent rules were not evaluated."
+      },
+      {
+        "affects_rules": [],
+        "code": "source_not_connected",
+        "text": "EU vessel listings (Reg. 833/2014 annex) is not connected; the dependent rules were not evaluated."
+      },
+      {
+        "affects_rules": ["R16", "R22"],
+        "code": "sanctions_list_stale",
+        "text": "The EU (Reg. 833/2014 Annex XLII) list version used dates from 2026-08-19, more than 60 days before the end of the window; later designations may be missing."
+      }
+    ],
+    "manifest": {
+      "code_git_sha": "332e22e9adb6a9e30450b217c1fc627aa9fc1be6+dirty",
+      "inputs": [
+        {
+          "row_count": 2367,
+          "sha256": "c2d57f6c10acd659a081988221fe0effa29daa46f050c6c355a6d76ab6e2c2fc",
+          "source_id": "src_dma",
+          "table": "ais_positions",
+          "time_range": { "from": "2026-11-26T11:30:00.000Z", "to": "2026-11-26T19:30:00.000Z" }
+        },
+        {
+          "row_count": 41972,
+          "sha256": "fdf98700de6664956a633b911cc6e05adbd2a9852c3510d661d2a8aa1057f77e",
+          "source_id": "src_dma",
+          "table": "ais_positions (neighbours, 30 s thinned)",
+          "time_range": { "from": "2026-11-26T11:30:00.000Z", "to": "2026-11-26T19:30:00.000Z" }
+        },
+        {
+          "row_count": 1507,
+          "sha256": "683d36c9ddb3197469e5b18cd30b65df5ea4ea14f7291d612993085be2c8ba9a",
+          "source_id": "src_adsblol",
+          "table": "interference_cells@2026.11.29-1",
+          "time_range": { "from": "2026-11-26T11:00:00.000Z", "to": "2026-11-26T19:30:00.000Z" }
+        },
+        {
+          "note": "match runs 5",
+          "row_count": 1,
+          "sha256": "0ab89de5de0e647bbbb575fb0b624e565422b083fe0caa2757cafcbb089854b3",
+          "source_id": "src_s1_cdse",
+          "table": "matches",
+          "time_range": { "from": "2026-11-26T12:00:00.000Z", "to": "2026-11-26T19:00:00.000Z" }
+        }
+      ],
+      "mode": "offline",
+      "models": [
+        {
+          "name": "cfar@1:ea718e03",
+          "note": "CFAR has no learned weights; hash of its parameters",
+          "weights_sha256": "c4973309f8e17070090656b4c30ebed6963f3fb98b7999defaa93691180a76b0"
+        },
+        {
+          "name": "cfar@2:c61c051f",
+          "note": "CFAR has no learned weights; hash of its parameters",
+          "weights_sha256": "ae686f68fc86e48940c436622197f53e5b9e86a95cc35342f4bcc7839212969c"
+        },
+        {
+          "name": "illustrative@1",
+          "note": "CFAR has no learned weights; hash of its parameters",
+          "weights_sha256": "a461d688d5116939bb06f07f7ad0debe1b5c962827f234b892b45fc9e41977e3"
+        }
+      ],
+      "policy_version": "v1.1",
+      "reference": {
+        "interference_cells_ruleset": "2026.11.29-1",
+        "mid_table": "curated-2026.11.29"
+      },
+      "request": {
+        "from": "2026-11-26T12:00:00.000Z",
+        "to": "2026-11-26T19:00:00.000Z",
+        "vessel_id": "vsl_01M8BSMJA80PVPZXWMFX5C6PCT"
+      },
+      "rule_versions": {
+        "R01": "2",
+        "R02": "1",
+        "R03": "1",
+        "R04": "5",
+        "R05": "1",
+        "R06": "1",
+        "R07": "1",
+        "R08": "1",
+        "R09": "1",
+        "R10": "1",
+        "R11": "1",
+        "R12": "2",
+        "R13": "1",
+        "R14": "1",
+        "R15": "1",
+        "R16": "1",
+        "R17": "1",
+        "R18": "1",
+        "R19": "1",
+        "R20": "1",
+        "R21": "3",
+        "R22": "2"
+      },
+      "ruleset_version": "2026.11.29-7",
+      "runner_version": "1.3",
+      "sanctions_list_versions": {
+        "eu_vessels": "2026-08-19:a89d39fdfa09",
+        "ofac_sdn": "2026-11-29:89b2a6d6d825",
+        "uk": "2026-11-26:31152bd7481d"
+      },
+      "sha256": "48fcf550c8cbfad9c56d760e45b59cbe41019a575defdb6bdcdd9d545575c781",
+      "wording_version": "en-2026.11.29-5"
+    },
+    "osint": { "items": [], "summary": "No OSINT items connected for this vessel." },
+    "port_calls_detected": [],
+    "replay_diff": null,
+    "replays": null,
+    "report_id": null,
+    "status": "done",
+    "supersedes": null,
+    "verdict": {
+      "class": "CLEAN",
+      "compliance_flag_ids": [
+        "evd_01M8JZ8XBTR2C6Q1FN93NZ50GZ",
+        "evd_01M8JZ8XBT4GKNFEDYZQ76V41A",
+        "evd_01M8JZ8XBT81C7A5P8TCD00D0C",
+        "evd_01M8JZ8XBTVEF8QZWX568SA02W"
+      ],
+      "confidence": "high",
+      "evidence_ids": ["evd_01M8JZ8XBTN8HMG4B9W15Q59SG"],
+      "ordering_score_uncalibrated": -2,
+      "policy_clause": "P6",
+      "policy_version": "v1.1",
+      "summary": "We found no position anomaly. Satellite radar is consistent with the AIS position at image time. Compliance: the vessel's identifier appears on an official sanctions list (see flags)."
+    },
+    "verdict_class": "CLEAN",
+    "vessel_id": "vsl_01M8BSMJA80PVPZXWMFX5C6PCT",
+    "window": { "from": "2026-11-26T12:00:00.000Z", "to": "2026-11-26T19:00:00.000Z" }
+  },
+  "attribution": [
+    "Aircraft data © adsb.lol contributors, ODbL",
+    "Contains AIS data from the Danish Maritime Authority",
+    "Source: EU Sanctions Map (sanctionsmap.eu); legal basis Council Regulation (EU) No 833/2014, Annex XLII",
+    "U.S. Treasury OFAC Specially Designated Nationals List",
+    "Contains modified Copernicus Sentinel data [year]",
+    "Contains public sector information licensed under the Open Government Licence v3.0",
+    "Made with Natural Earth"
+  ],
+  "demo": false,
+  "disclaimer": "This report supports, and does not replace, the judgement of underwriters, compliance officers and investigators. Findings are graded statements about the available data ('consistent with …'); they are not accusations or legal determinations. Confidence is ordinal and component error rates are stated where measured; 'not yet measured' means exactly that.",
+  "generated_at": "2026-11-29T09:39:26.176Z",
+  "report_id": "rpt_01M8KARXB0V24KZJTZNMHT5AWA",
+  "vessel": {
+    "current_identity": {
+      "beam_m": 42,
+      "callsign": "UAMG6",
+      "flag": null,
+      "imo": "9308950",
+      "imo_check_digit_valid": true,
+      "length_m": 245,
+      "mmsi": "273124520",
+      "mmsi_mid_flag": "RU",
+      "name": "GELIOS",
+      "ship_type": "Tanker",
+      "source_id": "src_dma",
+      "valid_from": "2026-11-26T11:25:17.000Z",
+      "valid_to": null
+    },
+    "id": "vsl_01M8BSMJA80PVPZXWMFX5C6PCT",
+    "identities": [
+      {
+        "beam_m": 42,
+        "callsign": "UAMG6",
+        "flag": null,
+        "imo": "9308950",
+        "imo_check_digit_valid": true,
+        "length_m": 245,
+        "mmsi": "273124520",
+        "mmsi_mid_flag": "RU",
+        "name": "GELIOS",
+        "ship_type": "Tanker",
+        "source_id": "src_dma",
+        "valid_from": "2026-11-26T11:25:17.000Z",
+        "valid_to": null
+      }
+    ],
+    "identity_limitations": ["Ownership and insurer registry not connected."],
+    "illustrative": false,
+    "last_position": {
+      "geometry": { "coordinates": [16.10872, 55.129457], "type": "Point" },
+      "time": "2026-11-26T19:32:09.000Z"
+    },
+    "latest_verdict": "CLEAN",
+    "sanctioned": true,
+    "sanctions": [
+      {
+        "entry_ref": "XLII-388",
+        "list_id": "eu_vessels",
+        "list_version": "2026-08-19:a89d39fdfa09",
+        "listed_on": "2025-07-20",
+        "matched_on": "imo",
+        "name_on_list": "Seasons I"
+      },
+      {
+        "entry_ref": "RUS3142",
+        "list_id": "uk",
+        "list_version": "2026-11-26:31152bd7481d",
+        "listed_on": "2025-10-15",
+        "matched_on": "imo",
+        "name_on_list": "SEASONS I"
+      }
+    ]
+  }
+}

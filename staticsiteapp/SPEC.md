@@ -103,3 +103,22 @@ staticsiteapp/
 | SO2 | **Decided:** all rights reserved. No open-source licence. Add a short `LICENSE` stating "All rights reserved" so the choice is explicit. |
 | SO3 | Basemap extract: Protomaps builds derive from OpenStreetMap (ODbL), so OSM attribution is required on every map. Planned, noting it here. |
 | SO4 | Custom domain later |
+
+## 9. Implementation status (first build, 2026-11-29)
+
+All nine pages from §1 are built. `bun run build` runs `astro check` (0 errors) and then `astro build`. `bun run test` runs the verifier tests (3) and checks every snapshot file against the contract (8). The link check on the served build reports no broken links. In headless Chrome, the built pages contacted only the local server, with no third-party requests. Text pages ship no JavaScript.
+
+| # | Deviation from this spec | Why |
+|---|---|---|
+| SD-1 | **Astro 7.4** (with @astrojs/react 7, mdx 8) instead of Astro 5 | Astro 5 is no longer current; 7.4.12 is older than the two-week supply-chain cut-off. |
+| SD-2 | **No PMTiles basemap.** The map uses the bundled Natural Earth land layer from `@carpathum/ui`, the same one the desktop app uses (339 KB). | Fully offline, no OSM/ODbL attribution needed (SO3 is moot for now), far below the 30 MB budget. Detail at harbour scale is coarse. |
+| SD-3 | **System font stack**, so no `public/fonts/` | No font files to host or license; still no third-party requests. |
+| SD-4 | **Scalar standalone bundle** copied by `scripts/prepare.ts` into `public/vendor/scalar/` (gitignored), and the contract is passed inline as JSON. Its AI agent, API client, "Try it", developer tools, default web fonts and telemetry are off. | This keeps Scalar's own network calls (fonts, proxy, agent) out of the page. |
+| SD-5 | The MapLibre 6 worker is bundled explicitly (`?worker&url` plus `setWorkerUrl`) in `@carpathum/ui`. | Without this, the map stays blank after a production build. The desktop app gets the same fix. |
+| SD-6 | The snapshot contract test runs under **Bun** (`test/snapshot-contract.bun.ts`) and reuses the server's validator (`serverapp/test/contract.ts`). | There is one validator for both the server and the site, so they cannot drift apart. |
+| SD-7 | Content collections and MDX are not used yet. Methodology is an `.astro` page that reads thresholds from `serverapp/src/rules/ruleset.ts` and rule metadata from the snapshot `rules.json` at build time. | The numbers on the page cannot drift from the engine. |
+
+Not built yet:
+- the dark-theme toggle (the tokens already follow the OS setting)
+- the live `PUBLIC_API_BASE` mode
+- `ro` strings

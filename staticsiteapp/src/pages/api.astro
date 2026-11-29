@@ -1,0 +1,29 @@
+---
+import Base from "../layouts/Base.astro";
+import { u } from "../lib";
+---
+<Base title="API reference" description="The Carpathum Grid API contract (OpenAPI 3.1), rendered from the same file the server is tested against." wide>
+  <div class="wrap prose" style="padding-top:8px">
+    <p class="cg-muted">Rendered from <a href={u("openapi.json")}>the API contract</a>, the same file the server's contract tests validate every response against. Operations marked <i>roadmap</i> answer 501 today. The API is a <b>preview</b>; "Try it" is disabled until a public endpoint exists.</p>
+  </div>
+  <div id="cg-api-docs"></div>
+  <script is:inline define:vars={{ spec: u("openapi.json"), bundle: u("vendor/scalar/standalone.js") }}>
+    // Self-hosted Scalar (no third-party requests): contract passed inline, AI agent, client,
+    // "Try it", developer tools, default web fonts and telemetry all off.
+    const s = document.createElement("script");
+    s.src = bundle;
+    s.onload = async () => {
+      const content = await (await fetch(spec)).json();
+      window.Scalar.createApiReference("#cg-api-docs", {
+        sources: [{ content, slug: "carpathum-grid", title: "Carpathum Grid API", agent: { disabled: true } }],
+        agent: { disabled: true },
+        withDefaultFonts: false,
+        hideClientButton: true,
+        hideTestRequestButton: true,
+        showDeveloperTools: "never",
+        telemetry: false,
+      });
+    };
+    document.body.appendChild(s);
+  </script>
+</Base>

@@ -1,0 +1,9 @@
+---
+import Base from "../layouts/Base.astro";
+import { contactEmail } from "../lib";
+---
+<Base title="Imprint" description="Who publishes this site.">
+  <h1>Imprint</h1>
+  <p>Carpathum Grid is a CASSINI Hackathon team project. There is no company yet; company details will appear here once it is incorporated.</p>
+  <p>Contact: {contactEmail ?? "coming soon"}.</p>
+</Base>

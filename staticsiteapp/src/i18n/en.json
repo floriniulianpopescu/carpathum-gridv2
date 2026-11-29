@@ -1,0 +1,16 @@
+{
+  "nav": {
+    "home": "Overview",
+    "demo": "Demo",
+    "methodology": "Methodology",
+    "errorRates": "Error rates",
+    "api": "API",
+    "verify": "Verify a report",
+    "contact": "Pilot"
+  },
+  "footer": {
+    "privacy": "Privacy",
+    "imprint": "Imprint",
+    "noTracking": "No cookies, no tracking, no third-party requests."
+  }
+}

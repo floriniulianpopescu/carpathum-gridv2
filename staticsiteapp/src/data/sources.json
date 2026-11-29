@@ -1,0 +1,146 @@
+{
+ "data": [
+  {
+   "id": "src_adsblol",
+   "name": "adsb.lol aircraft position quality",
+   "kind": "aircraft",
+   "licence": "ODbL-1.0",
+   "commercial_use": true,
+   "raw_redistribution": true,
+   "demo_only": false,
+   "attribution": "Aircraft data © adsb.lol contributors, ODbL",
+   "url": "https://adsb.lol"
+  },
+  {
+   "id": "src_aisstream",
+   "name": "aisstream.io live AIS",
+   "kind": "ais",
+   "licence": "unverified",
+   "commercial_use": false,
+   "raw_redistribution": false,
+   "demo_only": true,
+   "attribution": "AIS data via aisstream.io",
+   "url": "https://aisstream.io"
+  },
+  {
+   "id": "src_digitraffic",
+   "name": "Fintraffic Digitraffic marine AIS",
+   "kind": "ais",
+   "licence": "CC-BY-4.0",
+   "commercial_use": true,
+   "raw_redistribution": true,
+   "demo_only": false,
+   "attribution": "Source: Fintraffic / digitraffic.fi, licence CC 4.0 BY",
+   "url": "https://www.digitraffic.fi/en/marine-traffic/"
+  },
+  {
+   "id": "src_dma",
+   "name": "Danish Maritime Authority historical AIS",
+   "kind": "ais",
+   "licence": "DMA terms (commercial use with attribution)",
+   "commercial_use": true,
+   "raw_redistribution": false,
+   "demo_only": false,
+   "attribution": "Contains AIS data from the Danish Maritime Authority",
+   "url": "http://aisdata.ais.dk/"
+  },
+  {
+   "id": "src_eu_fsf",
+   "name": "EU consolidated financial sanctions list",
+   "kind": "sanctions",
+   "licence": "EU reuse (Commission Decision 2011/833/EU)",
+   "commercial_use": true,
+   "raw_redistribution": true,
+   "demo_only": false,
+   "attribution": "Source: European Commission, EU Financial Sanctions Files",
+   "url": "https://data.europa.eu"
+  },
+  {
+   "id": "src_eu_vessels",
+   "name": "EU designated vessels (Reg. 833/2014 Annex XLII), EU Sanctions Map consolidated file",
+   "kind": "sanctions",
+   "licence": "EU reuse policy assumed (Commission Decision 2011/833/EU) - to verify",
+   "commercial_use": true,
+   "raw_redistribution": true,
+   "demo_only": false,
+   "attribution": "Source: EU Sanctions Map (sanctionsmap.eu); legal basis Council Regulation (EU) No 833/2014, Annex XLII",
+   "url": "https://www.sanctionsmap.eu"
+  },
+  {
+   "id": "src_illustrative",
+   "name": "Illustrative scenario data (constructed)",
+   "kind": "ais",
+   "licence": "Carpathum (constructed)",
+   "commercial_use": true,
+   "raw_redistribution": true,
+   "demo_only": true,
+   "attribution": "Illustrative scenario: constructed data, not an observation"
+  },
+  {
+   "id": "src_naturalearth",
+   "name": "Natural Earth 10m land (v5.1.2)",
+   "kind": "registry",
+   "licence": "Public domain",
+   "commercial_use": true,
+   "raw_redistribution": true,
+   "demo_only": false,
+   "attribution": "Made with Natural Earth",
+   "url": "https://www.naturalearthdata.com"
+  },
+  {
+   "id": "src_ofac_sdn",
+   "name": "OFAC SDN List",
+   "kind": "sanctions",
+   "licence": "US public domain",
+   "commercial_use": true,
+   "raw_redistribution": true,
+   "demo_only": false,
+   "attribution": "U.S. Treasury OFAC Specially Designated Nationals List",
+   "url": "https://ofac.treasury.gov"
+  },
+  {
+   "id": "src_opensanctions",
+   "name": "OpenSanctions (demo)",
+   "kind": "sanctions",
+   "licence": "CC-BY-NC-4.0",
+   "commercial_use": false,
+   "raw_redistribution": false,
+   "demo_only": true,
+   "attribution": "OpenSanctions.org, CC BY-NC 4.0",
+   "url": "https://www.opensanctions.org"
+  },
+  {
+   "id": "src_s1_cdse",
+   "name": "Copernicus Sentinel-1 (CDSE)",
+   "kind": "imagery",
+   "licence": "Copernicus free and open",
+   "commercial_use": true,
+   "raw_redistribution": true,
+   "demo_only": false,
+   "attribution": "Contains modified Copernicus Sentinel data [year]",
+   "url": "https://dataspace.copernicus.eu"
+  },
+  {
+   "id": "src_s2_cdse",
+   "name": "Copernicus Sentinel-2 (CDSE)",
+   "kind": "imagery",
+   "licence": "Copernicus free and open",
+   "commercial_use": true,
+   "raw_redistribution": true,
+   "demo_only": false,
+   "attribution": "Contains modified Copernicus Sentinel data [year]",
+   "url": "https://dataspace.copernicus.eu"
+  },
+  {
+   "id": "src_uk_sanctions",
+   "name": "UK Sanctions List",
+   "kind": "sanctions",
+   "licence": "OGL-UK-3.0",
+   "commercial_use": true,
+   "raw_redistribution": true,
+   "demo_only": false,
+   "attribution": "Contains public sector information licensed under the Open Government Licence v3.0",
+   "url": "https://www.gov.uk/government/publications/the-uk-sanctions-list"
+  }
+ ]
+}
