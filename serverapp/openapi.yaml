@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Carpathum Grid API
-  version: 1.0.0-preview.4
+  version: 1.0.0-preview.5
   summary: Maritime risk intelligence — interference victims vs deliberate position hiding.
   description: |
     Every verdict is backed by evidence items, a stated confidence and per-component
@@ -827,15 +827,90 @@ paths:
       summary: OAuth 2.1 authorization endpoint (Authorization Code + PKCE S256 only)
       parameters:
         - { name: response_type, in: query, required: true, schema: { type: string, const: code } }
-        - { name: client_id, in: query, required: true, schema: { type: string, enum: [carpathum-desktop, carpathum-android, carpathum-web] } }
-        - { name: redirect_uri, in: query, required: true, schema: { type: string, format: uri } }
-        - { name: code_challenge, in: query, required: true, schema: { type: string } }
+        - { name: client_id, in: query, required: true, schema: { type: string, enum: [carpathum-desktop, carpathum-android] }, description: 'Public clients only (no secrets). carpathum-web removed in 1.0.0-preview.5: the static site has no sign-in.' }
+        - name: redirect_uri
+          in: query
+          required: true
+          description: |
+            carpathum-desktop: loopback, any port 1024–65535 (RFC 8252 §7.3): http://127.0.0.1:<port>/callback or http://[::1]:<port>/callback.
+            carpathum-android: eu.carpathum.android:/oauth/callback (RFC 8252 §7.1; .demo variant for the demo flavor).
+          schema: { type: string }
+        - { name: code_challenge, in: query, required: true, schema: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }, description: base64url SHA-256 of the code verifier }
         - { name: code_challenge_method, in: query, required: true, schema: { type: string, const: S256 } }
         - { name: state, in: query, required: true, schema: { type: string } }
         - { name: scope, in: query, schema: { type: string } }
       responses:
         '200': { description: Login page, content: { text/html: { schema: { type: string } } } }
-        '302': { description: Redirect to redirect_uri with code and state }
+        '302': { description: 'Request errors other than client/redirect: redirect to redirect_uri with error, error_description, state' }
+        '400': { description: 'Unknown client or unregistered redirect_uri. Shown as a page, never redirected (RFC 6749 §4.1.2.1).', content: { text/html: { schema: { type: string } } } }
+    post:
+      tags: [auth]
+      operationId: oauthAuthorizeSubmit
+      x-stage: hackathon
+      security: []
+      summary: Login form submission (rate-limited per IP)
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [request, email, password]
+              properties:
+                request: { type: string, description: Opaque id of the validated authorization request (10 min) }
+                email: { type: string }
+                password: { type: string }
+      responses:
+        '302': { description: 'Redirect to redirect_uri with code (60 s, single use) and state' }
+        '400': { description: Expired or unknown authorization request, content: { text/html: { schema: { type: string } } } }
+        '401': { description: 'Wrong credentials; the form is shown again (no account enumeration)', content: { text/html: { schema: { type: string } } } }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /oauth/revoke:
+    post:
+      tags: [auth]
+      operationId: oauthRevoke
+      x-stage: hackathon
+      security: []
+      summary: Revoke a refresh token and its whole rotation family (RFC 7009, used at sign-out)
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+                token_type_hint: { type: string, const: refresh_token }
+      responses:
+        '200': { description: 'Always 200, whether or not the token existed' }
+
+  /.well-known/oauth-authorization-server:
+    get:
+      tags: [auth]
+      operationId: oauthMetadata
+      x-stage: hackathon
+      security: []
+      summary: Authorization server metadata (RFC 8414), used by AppAuth
+      responses:
+        '200':
+          description: Metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [issuer, authorization_endpoint, token_endpoint, code_challenge_methods_supported]
+                properties:
+                  issuer: { type: string }
+                  authorization_endpoint: { type: string, format: uri }
+                  token_endpoint: { type: string, format: uri }
+                  revocation_endpoint: { type: string, format: uri }
+                  response_types_supported: { type: array, items: { type: string } }
+                  grant_types_supported: { type: array, items: { type: string } }
+                  code_challenge_methods_supported: { type: array, items: { type: string, const: S256 } }
+                  token_endpoint_auth_methods_supported: { type: array, items: { type: string } }
+                  scopes_supported: { type: array, items: { type: string } }
 
   /oauth/token:
     post:
@@ -864,6 +939,9 @@ paths:
                     grant_type: { type: string, const: refresh_token }
                     refresh_token: { type: string }
                     client_id: { type: string }
+      description: |
+        Access tokens are EdDSA JWTs (15 min). Refresh tokens rotate on every use (30 days); presenting an
+        already-used refresh token revokes the whole rotation family (theft detection).
       responses:
         '200':
           description: Tokens
@@ -874,12 +952,13 @@ paths:
           description: OAuth error (RFC 6749 §5.2)
           content:
             application/json:
-              schema:
-                type: object
-                required: [error]
-                properties:
-                  error: { type: string }
-                  error_description: { type: string }
+              schema: { $ref: '#/components/schemas/OAuthError' }
+        '401':
+          description: Unknown client (invalid_client)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OAuthError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /v1/me:
     get:
@@ -1673,6 +1752,13 @@ components:
         created_at: { type: string, format: date-time }
         finished_at: { type: [string, 'null'], format: date-time }
         error: { type: [string, 'null'] }
+
+    OAuthError:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string, enum: [invalid_request, invalid_client, invalid_grant, unsupported_grant_type, invalid_scope] }
+        error_description: { type: string }
 
     TokenResponse:
       type: object

@@ -12,7 +12,8 @@ export type IdPrefix =
   | "wl"
   | "whk"
   | "evt"
-  | "job";
+  | "job"
+  | "usr";
 
 function encodeTime(ms: number): string {
   let out = "";

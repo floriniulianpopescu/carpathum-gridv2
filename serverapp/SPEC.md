@@ -419,7 +419,7 @@ Each refinement below came from running the engine on all 29 vessels in the scen
 ## 9. Auth, tenancy, limits, alerts (Q21–Q24)
 
 - **Machine clients.** `Authorization: Bearer cg_live_…` API keys, stored as an argon2id hash with a prefix and scopes.
-- **Apps.** OAuth 2.1 Authorization Code + PKCE (`/oauth/authorize`, `/oauth/token`). Access tokens are JWTs signed with EdDSA and last 15 min. Refresh tokens rotate and last 30 days.
+- **Apps.** OAuth 2.1 Authorization Code + PKCE (`/oauth/authorize`, `/oauth/token`). Access tokens are JWTs signed with EdDSA and last 15 min. Refresh tokens rotate and last 30 days. Implemented: see §9.2.
 - **Hackathon issuer.** A built-in issuer with seeded demo users, using the same contract. We swap to a self-hosted IdP later with no client change.
 - **Roles.** `admin`, `analyst`, `underwriter`, `owner`. An `owner` sees only vessels linked to its org's fleet and its own uploads.
 - **Tenancy.** Postgres RLS uses `org_id` from the session (`SET app.org_id`). Observation data is global. Assessments, reports, watchlists, webhooks and uploads are tenant-private.
@@ -456,6 +456,29 @@ Each refinement below came from running the engine on all 29 vessels in the scen
   - Successful verification is cached for 60 s, but **revocation is checked on every request** (the smoke test found a 60 s window, now covered by a regression test).
 - **Track licence enforcement (O19):** positions from sources with `raw_redistribution = false` (DMA) are returned only to principals with the `internal` scope (our team, demo laptop). Everyone else gets `redacted_segments`. `demo_only` sources appear only in offline/demo mode.
 - **Rate limits:** 600/min per key, 60/min per IP for public endpoints; `RateLimit-*` headers, `429` with `Retry-After`.
+
+### 9.2 App sign-in as implemented (OAuth 2.1 + PKCE)
+- **Built-in issuer** (`src/api/routes/oauth.ts`) with the endpoints a self-hosted IdP would offer later, so clients won't change:
+  - `GET/POST /oauth/authorize`, `POST /oauth/token`, `POST /oauth/revoke` (RFC 7009)
+  - `/.well-known/oauth-authorization-server` (RFC 8414, used by AppAuth)
+- **Public clients only, no secrets:**
+  - `carpathum-desktop`: loopback `http://127.0.0.1|[::1]:<1024–65535>/callback` (RFC 8252 §7.3)
+  - `carpathum-android`: `eu.carpathum.android[.demo]:/oauth/callback` (§7.1)
+  - `carpathum-web` was removed from the contract (the site has no sign-in)
+- **PKCE `S256` only.** The authorization request is stored server-side for 10 min. The code is single-use, lives 60 s and is stored as a hash.
+- **Tokens:**
+  - Access tokens are EdDSA JWTs (15 min) signed with their own key (`scripts/gen-jwt-key.ts`, private key only in `.env`). Verification pins `alg`, `kid`, `iss`, `aud`, `exp` and `nbf`.
+  - Refresh tokens are 30 days, stored as hashes, and **rotate on every use**. **Reusing a rotated token revokes the whole family** (theft detection, audited).
+- **Error handling:**
+  - Unknown clients and unregistered redirect URIs get an error **page, never a redirect**.
+  - A wrong password re-shows the form with one message for wrong password and unknown account, and the timing is equalised.
+- **Login page:** CSP, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `no-store`, `no-referrer`.
+- **Per-IP limit** of 30/min on `/oauth/*`.
+  - **The client IP is the socket address.** `X-Forwarded-For` is used only with `TRUST_PROXY=true`, and then only its **last** entry. The first version trusted the client-supplied first entry, which would have let an attacker bypass the limit.
+- **Users:** `scripts/create-user.ts` prints a generated password once.
+  - Scopes are derived from roles; `extra_scopes` such as `mask_unlisted` serve the demo-laptop accounts.
+  - Disabling a user cuts off live access tokens immediately (checked per request).
+- **Tests:** 12 integration tests on the real issuer (`test/oauth.test.ts`) and a live-server smoke test of the per-IP limit. Contract `1.0.0-preview.5`.
 
 ## 10. Compliance (Q25–Q27)
 
