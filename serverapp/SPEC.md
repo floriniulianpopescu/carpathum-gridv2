@@ -44,7 +44,9 @@ Every endpoint in `openapi.yaml` carries `x-stage: hackathon | roadmap`. Roadmap
 - **AOI:** the Bornholm strip, 14.7–16.5°E × 54.3–56.2°N. This is where the DMA archive has AIS.
 - **Measured coverage:** 67 distinct MMSIs and 13,871 DMA positions within ±30 min of the pass. DMA coverage ends at about 16.5°E.
 - **Consequence:** cases that would normally sit near Kaliningrad or Gdańsk can't use real AIS. That covers the R06 area-spoofing cluster and any R18 fake port call. Those cases must be built in the Bornholm strip and flagged `illustrative: true`, or dropped.
-- **Interference:** whether Kaliningrad interference actually reached the Bornholm strip at the scene time must be confirmed from the adsb.lol archive for 2026-11-26. If the grid doesn't show it, the jamming-victim case is illustrative too.
+- **Interference (checked 2026-11-29, ruleset 2026.11.29-1):** the adsb.lol grid for 2026-11-26 shows jammed cell-hours concentrated at 17–19°E (Gdańsk Bay, west of Kaliningrad) and 20–25°E.
+  - The Bornholm strip in the 16:00 UTC window has 2 clean cells, 108 `unknown` cells, and none degraded or jammed.
+  - So the **jamming-victim case is illustrative**: our own data shows no interference in the AOI at the pass time.
 
 ---
 
@@ -397,4 +399,6 @@ There is no numeric probability until we have calibrated it. An uncalibrated `or
 | O7 | Timescale TSL vs pure OSS if we later move to managed Postgres | Revisit at VPS time. |
 | O8 | Postgres `h3` extension availability in the Timescale image | **Resolved:** `h3` and `h3_postgis` 4.2.3 are available in `timescale/timescaledb-ha:pg17`. |
 | O9 | IMO GISIS automated-lookup terms | Unverified, so not used. |
+| O10 | DMA timestamps assumed UTC; the DMA README doesn't state the zone | Verify against radar detections (a 1 h offset would displace moving ships by kilometres). |
+| O11 | At H3 res 5 / 1 h most sea cells have fewer than 5 aircraft and come out `unknown` (Bornholm strip, 26 Nov 16:00 UTC: 108 of 110 cells) | Add a coarser rollup (res 4 and/or 6 h, plus daily) for the "jammed X % of days" statistic; keep res 5 / 1 h for per-voyage evidence. |
 | R1 | No AIS recorder running yet (Q8: spec first): our own history starts only once this spec is approved | Start the recorder right after approval. |
