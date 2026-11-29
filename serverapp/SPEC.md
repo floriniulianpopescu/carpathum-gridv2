@@ -39,6 +39,13 @@ Every endpoint in `openapi.yaml` carries `x-stage: hackathon | roadmap`. Roadmap
 - Any ship case we construct or modify is stored with `illustrative: true`. The flag propagates to evidence, verdicts, reports and every client UI ("Illustrative scenario").
 - Nothing illustrative is ever presented as observed fact.
 
+**Chosen scene (decided 2026-11-29 after the O4 check):**
+- **Scene:** `S1D_IW_GRDH_1SDV_20261126T163557_20261126T163622_005641_00AD28_8538_CO`, acquired 2026-11-26 16:35:57 UTC, ascending.
+- **AOI:** the Bornholm strip, 14.7–16.5°E × 54.3–56.2°N. This is where the DMA archive has AIS.
+- **Measured coverage:** 67 distinct MMSIs and 13,871 DMA positions within ±30 min of the pass. DMA coverage ends at about 16.5°E.
+- **Consequence:** cases that would normally sit near Kaliningrad or Gdańsk can't use real AIS. That covers the R06 area-spoofing cluster and any R18 fake port call. Those cases must be built in the Bornholm strip and flagged `illustrative: true`, or dropped.
+- **Interference:** whether Kaliningrad interference actually reached the Bornholm strip at the scene time must be confirmed from the adsb.lol archive for 2026-11-26. If the grid doesn't show it, the jamming-victim case is illustrative too.
+
 ---
 
 ## 2. Architecture (Q3, Q4, Q17)
@@ -384,10 +391,10 @@ There is no numeric probability until we have calibrated it. An uncalibrated `or
 | O1 | adsb.lol is ODbL share-alike. Is exposing `interference_cells` via the API "public use of a derivative database", which would oblige us to publish the grid under ODbL? Reports and maps (produced works) likely need attribution only. | Legal check. Until then the cell endpoints are attributed and we assume ODbL may apply. |
 | O2 | aisstream.io licence unverified; Black Sea coverage unknown | Kept `demo_only`. Measure coverage once the recorder runs. |
 | O3 | Skylight weights licence (stated Apache-2.0) and CPU inference time on a laptop for an AOI crop | Verify the repo licence, then time one crop. Fall back to CFAR-only if it's too slow. |
-| O4 | Does DMA archive coverage reach the chosen scene area? | Download that day's file first. |
-| O5 | adsb.lol historical data for the scene date (I believe daily history dumps exist; not verified) | Verify before choosing the scene date. |
+| O4 | Does DMA archive coverage reach the chosen scene area? | **Resolved:** DMA ends at about 16.5°E (checked on 22 and 26 Nov with `scripts/check-dma-coverage.ts`). Scene chosen accordingly (§1.3). |
+| O5 | adsb.lol historical data for the scene date | **Resolved:** daily archives are published as GitHub releases (`adsblol/globe_history_2026`). The 2026-11-26 `prod` archive exists, about 2.8 GB in two parts. |
 | O6 | AIS downsampling after 7 days (§3) | **Decided:** accepted (full rate 7 days, then 1 per 30 s per vessel, anomaly positions kept at full rate). |
 | O7 | Timescale TSL vs pure OSS if we later move to managed Postgres | Revisit at VPS time. |
-| O8 | Postgres `h3` extension availability in the Timescale image | Fall back to h3-js and store indexes as text. |
+| O8 | Postgres `h3` extension availability in the Timescale image | **Resolved:** `h3` and `h3_postgis` 4.2.3 are available in `timescale/timescaledb-ha:pg17`. |
 | O9 | IMO GISIS automated-lookup terms | Unverified, so not used. |
 | R1 | No AIS recorder running yet (Q8: spec first): our own history starts only once this spec is approved | Start the recorder right after approval. |
