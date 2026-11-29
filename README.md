@@ -135,7 +135,4 @@ flowchart TD
 * **Accuracy KPI:** Maintain a false-positive rate under 5% on interference victim classification while delivering 100% compliant price-cap attestation audit trails for European regulators.
 
 ---
-
-*Disclaimer: Carpathum Grid provides graded analytical evidence based on multi-sensor verification. Outputs are intended for risk assessment and dispute resolution assistance.*
-
 *Disclaimer: Carpathum Grid provides graded analytical evidence based on multi-sensor verification. Outputs are intended for risk assessment and dispute resolution assistance.*
