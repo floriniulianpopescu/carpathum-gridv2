@@ -1224,7 +1224,8 @@ components:
       description: |
         matched — radar ship + matching AIS; dark — radar ship, no AIS;
         fake_position — AIS position with no radar ship within tolerance;
-        undetermined — tolerance conditions not met (small vessel, shore/edge, no reliable AIS).
+        undetermined — conditions for a decision not met (small vessel, shore/edge, no reliable AIS,
+        no demonstrated AIS reception, or an ambiguous radar/AIS association).
 
     MatchFeatureCollection:
       type: object
@@ -1258,7 +1259,7 @@ components:
                   azimuth_shift_m: { type: [number, 'null'] }
                   interp_method: { type: [string, 'null'], enum: [great_circle, dead_reckoning, none, null] }
                   uncertainty_m: { type: [number, 'null'] }
-                  undetermined_reason: { type: [string, 'null'], enum: [below_resolution, near_shore, image_edge, no_reliable_ais, null] }
+                  undetermined_reason: { type: [string, 'null'], enum: [below_resolution, near_shore, image_edge, no_reliable_ais, no_ais_reception, ambiguous_association, null], description: 'no_ais_reception and ambiguous_association added in 1.0.0-preview.3' }
                   illustrative: { $ref: '#/components/schemas/Illustrative' }
 
     CellState:

@@ -1,0 +1,18 @@
+{
+  "name": "@carpathum/api-types",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "description": "TypeScript types generated from serverapp/openapi.yaml (do not edit generated files).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "gen": "openapi-typescript ../../serverapp/openapi.yaml -o src/generated/schema.d.ts",
+    "typecheck": "bun run gen && tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.2"
+  }
+}

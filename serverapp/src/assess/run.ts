@@ -17,9 +17,9 @@ import { buildContext } from "./context-db";
 const MIN_WINDOW_MS = 3_600_000;
 /**
  * Version of the runner's own logic (coverage, limitations it adds, error-rate block). Part of the
- * manifest hash, like rule versions. 1.1: stale sanctions-list limitation.
+ * manifest hash, like rule versions. 1.1: stale sanctions-list limitation. 1.2: coverage data_as_of as date-time.
  */
-export const RUNNER_VERSION = "1.1";
+export const RUNNER_VERSION = "1.2";
 const MAX_WINDOW_MS = 90 * 86_400_000;
 /** A sanctions list version older than this at the end of the window is reported as stale. */
 const STALE_LIST_MS = 60 * 86_400_000;
@@ -179,7 +179,7 @@ export async function createAssessment(
         state: stale ? "stale" : "complete",
         positions_in_window: null,
         gaps: [],
-        data_as_of: asOf,
+        data_as_of: asOf ? `${asOf}T00:00:00Z` : null, // list versions are dated by day
       };
     }),
   ];
