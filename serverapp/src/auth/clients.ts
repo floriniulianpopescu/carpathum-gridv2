@@ -25,7 +25,9 @@ export const CLIENTS: Record<string, Client> = {
   "carpathum-android": {
     id: "carpathum-android",
     name: "Carpathum Grid Android",
-    redirectOk: (u) => u === "eu.carpathum.android:/oauth/callback" || u === "eu.carpathum.android.demo:/oauth/callback",
+    redirectOk: (u) =>
+      u === "eu.carpathum.android:/oauth/callback" ||
+      u === "eu.carpathum.android.demo:/oauth/callback",
   },
 };
 

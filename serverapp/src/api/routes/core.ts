@@ -79,7 +79,7 @@ export function coreRoutes(d: Deps) {
     const p = c.get("principal");
     return c.json({
       kind: p.kind,
-      user_id: null,
+      user_id: p.userId ?? null,
       org_id: p.orgId,
       roles: p.roles,
       scopes: p.scopes,

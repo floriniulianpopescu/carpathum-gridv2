@@ -14,6 +14,7 @@ import { assessmentRoutes } from "./routes/assessments";
 import { coreRoutes } from "./routes/core";
 import { demoRoutes } from "./routes/demo";
 import { imageryRoutes } from "./routes/imagery";
+import { oauthRoutes } from "./routes/oauth";
 import { reportRoutes } from "./routes/reports";
 import { vesselRoutes } from "./routes/vessels";
 
@@ -29,6 +30,7 @@ const PUBLIC = [
   /^\/v1\/tiles\/basemap\.pmtiles$/,
   /^\/v1\/demo\//,
   /^\/oauth\//,
+  /^\/\.well-known\/oauth-authorization-server$/,
 ];
 
 /** In the contract, not built yet → 501 with a problem document (never a silent 404). */
@@ -42,8 +44,6 @@ const PENDING: [string, RegExp, string][] = [
   ["POST", /^\/v1\/uploads$/, "Owner uploads"],
   ["POST", /^\/v1\/backfills$/, "Back-fill requests"],
   ["GET", /^\/v1\/jobs\//, "Job status"],
-  ["GET", /^\/oauth\/authorize$/, "OAuth authorization"],
-  ["POST", /^\/oauth\/token$/, "OAuth token"],
 ];
 
 export function createApp(d: Deps) {
@@ -67,6 +67,8 @@ export function createApp(d: Deps) {
 
   app.use("*", auth(d.sql, { public: (path) => PUBLIC.some((r) => r.test(path)) }));
   app.use("/v1/*", rateLimit({ perMinute: 600, demoPerMinute: 60 }));
+  // Sign-in and token endpoints: per-IP limit against password guessing.
+  app.use("/oauth/*", rateLimit({ perMinute: 30, demoPerMinute: 30 }));
 
   app.use("*", async (c, next) => {
     const hit = PENDING.find(([m, r]) => m === c.req.method && r.test(c.req.path));
@@ -80,6 +82,7 @@ export function createApp(d: Deps) {
   app.route("/", assessmentRoutes(d));
   app.route("/", demoRoutes(d));
   app.route("/", reportRoutes(d));
+  app.route("/", oauthRoutes(d));
 
   app.notFound((c) =>
     c.json(
