@@ -1,0 +1,152 @@
+/**
+ * Maritime Identification Digits (first 3 digits of a ship MMSI) → flag state (ISO 3166-1 alpha-2).
+ * CURATED SUBSET of the ITU MID table: only entries relevant to the Baltic / shadow-fleet context
+ * that we are confident of. To be verified against ITU MARS before commercial use. A MID that is
+ * not listed here makes R13 'not_checkable' — never guessed.
+ */
+export const MID_TABLE_VERSION = "curated-2026.11.29";
+
+const MID: Record<string, string> = {
+  "209": "CY",
+  "210": "CY",
+  "212": "CY",
+  "211": "DE",
+  "218": "DE",
+  "215": "MT",
+  "229": "MT",
+  "248": "MT",
+  "249": "MT",
+  "256": "MT",
+  "219": "DK",
+  "220": "DK",
+  "226": "FR",
+  "227": "FR",
+  "228": "FR",
+  "230": "FI",
+  "231": "FO",
+  "232": "GB",
+  "233": "GB",
+  "234": "GB",
+  "235": "GB",
+  "237": "GR",
+  "239": "GR",
+  "240": "GR",
+  "241": "GR",
+  "244": "NL",
+  "245": "NL",
+  "246": "NL",
+  "247": "IT",
+  "255": "PT",
+  "257": "NO",
+  "258": "NO",
+  "259": "NO",
+  "261": "PL",
+  "265": "SE",
+  "266": "SE",
+  "271": "TR",
+  "272": "UA",
+  "273": "RU",
+  "275": "LV",
+  "276": "EE",
+  "277": "LT",
+  "305": "AG",
+  "308": "BS",
+  "309": "BS",
+  "311": "BS",
+  "312": "BZ",
+  "314": "BB",
+  "341": "KN",
+  "351": "PA",
+  "352": "PA",
+  "353": "PA",
+  "354": "PA",
+  "355": "PA",
+  "356": "PA",
+  "357": "PA",
+  "370": "PA",
+  "371": "PA",
+  "372": "PA",
+  "373": "PA",
+  "374": "PA",
+  "375": "VC",
+  "376": "VC",
+  "377": "VC",
+  "422": "IR",
+  "457": "MN",
+  "461": "OM",
+  "477": "HK",
+  "518": "CK",
+  "538": "MH",
+  "572": "TV",
+  "576": "VU",
+  "577": "VU",
+  "613": "CM",
+  "616": "KM",
+  "620": "KM",
+  "626": "GA",
+  "636": "LR",
+  "637": "LR",
+  "667": "SL",
+};
+
+/** Country names as written in the UK Sanctions List "Current believed flag of ship" field. */
+const NAME_TO_ISO: Record<string, string> = {
+  Antigua: "AG",
+  "Antigua and Barbuda": "AG",
+  Bahamas: "BS",
+  Barbados: "BB",
+  Belize: "BZ",
+  Cameroon: "CM",
+  Comoros: "KM",
+  "Cook Islands": "CK",
+  Cyprus: "CY",
+  Denmark: "DK",
+  Estonia: "EE",
+  Finland: "FI",
+  Gabon: "GA",
+  Germany: "DE",
+  Greece: "GR",
+  "Hong Kong": "HK",
+  Iran: "IR",
+  Latvia: "LV",
+  Liberia: "LR",
+  Lithuania: "LT",
+  Malta: "MT",
+  "Marshall Islands": "MH",
+  Mongolia: "MN",
+  Netherlands: "NL",
+  Norway: "NO",
+  Oman: "OM",
+  Panama: "PA",
+  Poland: "PL",
+  Portugal: "PT",
+  Russia: "RU",
+  "Russian Federation": "RU",
+  "Saint Kitts and Nevis": "KN",
+  "St Kitts and Nevis": "KN",
+  "Saint Vincent and the Grenadines": "VC",
+  "St Vincent and the Grenadines": "VC",
+  "Sierra Leone": "SL",
+  Sweden: "SE",
+  Turkey: "TR",
+  Türkiye: "TR",
+  Tuvalu: "TV",
+  Ukraine: "UA",
+  "United Kingdom": "GB",
+  Vanuatu: "VU",
+};
+
+export function midOf(mmsi: string | number): string | null {
+  const s = String(mmsi);
+  return /^[2-7]\d{8}$/.test(s) ? s.slice(0, 3) : null;
+}
+
+export function flagFromMmsi(mmsi: string | number): string | null {
+  const mid = midOf(mmsi);
+  return mid ? (MID[mid] ?? null) : null;
+}
+
+export function isoFromCountryName(name: string | null): string | null {
+  if (!name) return null;
+  return NAME_TO_ISO[name.trim()] ?? null;
+}

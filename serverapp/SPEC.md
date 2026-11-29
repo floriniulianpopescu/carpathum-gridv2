@@ -283,6 +283,13 @@ The policy is a versioned, ordered list of clauses (`policy/v1.ts`). The first c
 5. **P4 Jamming victim.**
    - Condition: lost or degraded fixes inside `jammed` cells, neighbour test `shared`, and no R08.
    - Result: `INTERFERENCE_VICTIM_JAMMING`.
+**Implemented (`src/policy/v1.ts`, policy v1.1).** Two decisions not covered above:
+- **P5b: a single moderate or strong anomaly that no combination explains → `INSUFFICIENT_EVIDENCE`.** It is not `CLEAN`, because there is an anomaly. It is not suspicious, because severity comes only from combinations. Example: one AIS silence where reception is good.
+- **Compliance flags never change the class.** R22 (listed and active), R12 (broadcast name differs from the listing) and R13 (MMSI country differs from the listed flag) are returned as `verdict.compliance_flag_ids`. The class describes position integrity only. R16 (slow encounter with a listed vessel) is behaviour, so it can complete a P2 combination.
+- **Material limitations** lower confidence to `low` and, without any other evidence, produce P0:
+  - silences not evaluated because of fading reception, a small or leisure craft, near shore, or leaving the recorded area
+  - our own outage
+
 6. **P5 Weak-only.**
    - Condition: only `weak` incriminating items, any number of them.
    - Result: **`CLEAN`** with the items listed as observations, or `INSUFFICIENT_EVIDENCE` if coverage is marginal.
@@ -306,6 +313,23 @@ There is no numeric probability until we have calibrated it. An uncalibrated `or
 - A lint test rejects banned words in the templates (e.g. "smuggling", "illegal", "guilty", "criminal").
 
 ---
+
+### 7.1 Rules as implemented on the demo scene (ruleset `2026.11.29-6`)
+Each refinement below came from running the engine on all 29 vessels in the scene and inspecting every non-clean result.
+- **R04 v5** (AIS gap where reception is good) requires all of the following. Otherwise the silence is a limitation, never evidence.
+  1. Silence ≥ 15 min, including **open-ended** silences where the track starts or ends inside the window.
+  2. **Continuous** reception of ≥ 3 other vessels within 15 km of the vessel's *likely path*, sampled every 5 min. "Continuous" means no silence > 10 min. Patchy long-range reception doesn't count.
+  3. For an open-ended silence, only the part spent inside demonstrated reception counts.
+  4. **Steady reception of the vessel itself** before the silence (and after, for closed gaps): ≥ 60 fixes in 30 min and no interval > 120 s. A fading signal means the edge of range.
+  5. Not a leisure craft or a vessel under 30 m; not within 1 km of shore; not overlapping our own outage; the extrapolated path stays inside the recorded area.
+  - Effect on the 12:00–20:00 window: R04 fell from 8 gaps on 6 vessels to **1 vessel**. That's a 274 m tanker with steady reception (133 fixes / 30 min, longest interval 50 s) that went silent for at least 85 min inside demonstrated reception. → `INSUFFICIENT_EVIDENCE` (P5b).
+- **R04 exculpatory / R21.** A silence inside a jammed or degraded cell where neighbours were also silent is exculpatory and drives P4. If only this vessel was silent there, R21 fires.
+- **R06** counts a jump as shared if *either* end point matches a neighbour's jump at the same time, so the jump back from a spoof point is also shared.
+- **R22 / R12 / R13** use the UK and OFAC lists; R13 uses a curated MID table (`src/ref/mid.ts`, to verify against ITU MARS).
+- **Demo-scene result** (29 vessels, 12:00–20:00 UTC): 24 `CLEAN`, 4 `INSUFFICIENT_EVIDENCE` (P0: silences not evaluated), 1 `INSUFFICIENT_EVIDENCE` (P5b), **0 suspicious**.
+  - A UK-listed tanker (GELIOS, listed as SEASONS I, 2025-10-15) is `CLEAN`, high confidence: radar confirms its AIS position within 97 m.
+  - It carries compliance flags R22, R12 and R13.
+- **Manifest** includes every rule's version (hashed). An unbumped logic change would let a stale stored verdict be reused (it happened during development, see O15).
 
 ## 8. Assessments, reports, reproducibility (Q9, Q13–Q16)
 
@@ -431,4 +455,9 @@ There is no numeric probability until we have calibrated it. An uncalibrated `or
 | O11 | At H3 res 5 / 1 h most sea cells have fewer than 5 aircraft and come out `unknown` (Bornholm strip, 26 Nov 16:00 UTC: 108 of 110 cells) | Add a coarser rollup (res 4 and/or 6 h, plus daily) for the "jammed X % of days" statistic; keep res 5 / 1 h for per-voyage evidence. |
 | O12 | Detections with no AIS where DMA reception is shown (3 of 20 west of 16.0°E on the demo scene) could be non-AIS small craft or **fixed structures** (wind turbines, platforms, buoys) rather than dark vessels | Before any `dark` label: check them against a fixed-structure source (EMODnet / OSM offshore structures, licence to check) or persistence in a second scene. Until then, report them as "radar target, no AIS", not "dark vessel". |
 | O13 | CFAR length vs AIS length spread is measured on only 21 matched ships (0.51–1.47×) | Rule R09 (size mismatch) uses a 0.4–2.0× band until a larger matched sample gives a real error rate; keep R09 weight `moderate`, never decisive alone. |
+| O14 | DMA rows with no valid position (lat 91 / lon 181: 40,283 dropped on 26 Nov) prove reception and are probably the most direct jamming signature (transponder transmits, GNSS lost) | Store them as `ais_messages_no_position` and use them in the reception test and as interference evidence. |
+| O15 | Rule versions must be bumped by hand when logic changes; forgetting reuses stale verdicts | CI check: hash each rule module's source and fail if it changed without a version bump. |
+| O16 | R04 false-positive rate unknown. After refinement, 1 of 29 vessels on the demo scene; ground truth needed | Evaluation harness (§12) with labelled gaps; keep R04 `moderate` and never decisive alone. |
+| O17 | **Real, named, unlisted vessels** can receive graded evidence (e.g. CORE AXIS: R04, `INSUFFICIENT_EVIDENCE`) | Decide before the pitch whether demo screens show real names for non-listed vessels, or mask them (MMSI/name hidden) outside authenticated use. |
+| O18 | EU vessel listings (Reg. 833/2014 port-access annex) are not in the EU FSF file (21 IMO mentions only) | Ingest the annex from the Official Journal / EU sanctions map as a separate source. Until then, `source_not_connected`. |
 | R1 | **No live AIS recording** (user decision 2026-11-29). There is no own recorded history; the demo relies on DMA backfill only. The Black Sea (Constanța/Sulina) teaser has no live data: show it as a "next region" slide or drop it from the demo. | Revisit after the pitch; the recorder code is ready (`bun run recorder`). |
