@@ -1,0 +1,166 @@
+# ─────────────────────────────────────────────────────────────
+# Carpathum Grid — root .gitignore
+# Stacks: Bun/TS (serverapp, staticsiteapp, desktopapp, packages),
+# Python/uv (serverapp/imagery), Tauri/Rust, Android/Gradle/Kotlin.
+# ─────────────────────────────────────────────────────────────
+
+# ── Secrets and environment files ────────────────────────────
+.env
+.env.*
+!.env.example
+*.env
+!*.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+!debug.keystore
+keystore.properties
+signing.properties
+google-services.json
+GoogleService-Info.plist
+*service-account*.json
+*credentials*.json
+secrets/
+.secrets/
+# Tauri updater signing keys
+*.tauri.key
+*.tauri.key.pub.bak
+# Ed25519 / JWT signing material generated locally
+serverapp/keys/
+# Claude Code local settings
+.claude/settings.local.json
+
+# ── Dependencies ─────────────────────────────────────────────
+node_modules/
+.bun/
+.pnp.*
+.yarn/
+# (bun.lock IS committed)
+
+# ── JS/TS build output and caches ────────────────────────────
+dist/
+build/
+out/
+.astro/
+.vite/
+.turbo/
+.cache/
+*.tsbuildinfo
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+blob-report/
+# Generated API types/clients (regenerate with `bun run gen`)
+packages/api-types/src/generated/
+packages/api-client/src/generated/
+packages/tokens/dist/
+
+# ── Python ───────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+venv/
+.python-version.local
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyright/
+.ipynb_checkpoints/
+htmlcov/
+.coverage
+.coverage.*
+
+# ── Rust / Tauri (desktopapp/src-tauri) ──────────────────────
+target/
+desktopapp/src-tauri/gen/schemas/
+*.rs.bk
+
+# ── Android / Gradle / Kotlin ────────────────────────────────
+.gradle/
+.kotlin/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+androidapp/app/release/
+androidapp/app/demo/
+androidapp/api-client/generated/
+lint-results*.html
+lint-results*.xml
+
+# ── Satellite scenes, cached data, model weights ─────────────
+/data/
+serverapp/data/
+*.SAFE/
+*.SAFE.zip
+*.tif
+*.tiff
+*.jp2
+*.nc
+*.h5
+*.hdf5
+*.zarr/
+*.gpkg
+*.parquet
+# AIS archives (DMA daily files, raw dumps)
+aisdk-*.zip
+aisdk-*.csv
+*.csv.gz
+# Model weights
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.safetensors
+serverapp/imagery/**/*.bin
+serverapp/imagery/weights/
+serverapp/imagery/models/
+# Demo bundles and basemaps (GitHub Release assets)
+*.tar.zst
+*.pmtiles
+# Database dumps
+*.dump
+*.sql.gz
+pgdata/
+
+# ── Logs and temp files ──────────────────────────────────────
+*.log
+logs/
+tmp/
+*.tmp
+*.swp
+*.swo
+*~
+
+# ── OS files ─────────────────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.directory
+.Trash-*
+
+# ── Editors and IDEs ─────────────────────────────────────────
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.fleet/
+.zed/
+*.sublime-workspace
+.history/

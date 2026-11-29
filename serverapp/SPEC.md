@@ -1,0 +1,393 @@
+# serverapp — SPEC
+
+Status: **APPROVED** · 2026-11-29 · contract: [`openapi.yaml`](./openapi.yaml)
+
+serverapp is the product. It collects data (AIS, Sentinel imagery, aircraft position quality, sanctions lists), runs the analysis, decides verdicts, and serves everything through a public, versioned API. All clients (static site, desktop, Android) use only that API.
+
+Each section cites the interview decision it comes from (Q1–Q40).
+
+---
+
+## 1. Scope
+
+### 1.1 Consumers (Q2)
+- v1 keys are issued only to our own clients: the web demo (static site), the desktop app, the Android app, and the public demo endpoint.
+- The API is still designed to public-API standards from day one: `/v1`, stable IDs, cursor pagination, RFC 9457 errors.
+- It is labelled **preview** until the first pilot customer signs. Partners and insurers' systems will later use the same contract.
+
+### 1.2 Hackathon scope (today) vs roadmap
+Every endpoint in `openapi.yaml` carries `x-stage: hackathon | roadmap`. Roadmap endpoints are in the contract, but today they return `501` with a problem document.
+
+| Area | Hackathon (build today) | Roadmap |
+|---|---|---|
+| AIS | DMA daily archive backfill for the chosen window; live aisstream recorder for Baltic + Constanța/Sulina (demo-only source) | Digitraffic live, paid history adapters, own receivers |
+| Imagery | One Sentinel-1 IW GRD scene (AOI crop), Skylight + CFAR, Process API crops | Hourly STAC polling, Sentinel-2, full-scene processing |
+| Interference | adsb.lol data for the scene day → H3 res-5 / 1 h cells | Continuous 5-min refresh, daily rollups at scale |
+| Identity | IMO check digit, UK/OFAC/EU list matching, ITU MID→flag, observed identity history, curated false-flag list | Commercial registry (ownership, insurer, scrapped) |
+| Rules | R04, R05, R06, R08, R13, R16, R22 + neighbour test + R01 (radar-only variant) | Remaining rules (spec'd in §6) |
+| Verdicts | Assessments (sync for the precomputed window), evidence, limitations, error rates | Async back-fill-triggering assessments |
+| Reports | JSON + HTML + PDF, Ed25519-signed, verify endpoint | RFC 3161 / eIDAS timestamps |
+| Auth | Minimal built-in OAuth token issuer (PKCE) with seeded demo users; API keys | Self-hosted IdP (Zitadel/Keycloak), self-service orgs |
+| Alerts | Outbox table, one webhook delivery path, FCM demo push | Full event catalogue, delivery dashboard |
+| Other | Demo mode (record/replay), audit log, usage ledger, `/v1/status` | Billing, owner uploads, OSINT ingestion beyond 2–3 hand-curated items |
+
+### 1.3 Demo scenario (Q34, demo-data decision)
+- One Sentinel-1 pass over the **Bornholm / southern Baltic** area. It must fall inside documented Kaliningrad interference **and** inside DMA archive coverage.
+- **Verify coverage first** by downloading the DMA file for that day before committing to the scene.
+- Four ships, one per demo verdict: `INTERFERENCE_VICTIM_JAMMING`, `INTERFERENCE_VICTIM_SPOOFING`, `SELF_SPOOFING_SUSPECTED`, `DARK_ACTIVITY_SUSPECTED`.
+- The scene and its detections are real, and the AIS is real wherever we have it.
+- Any ship case we construct or modify is stored with `illustrative: true`. The flag propagates to evidence, verdicts, reports and every client UI ("Illustrative scenario").
+- Nothing illustrative is ever presented as observed fact.
+
+---
+
+## 2. Architecture (Q3, Q4, Q17)
+
+```
+           ┌──────────── serverapp (one repo folder) ─────────────┐
+ clients → │ api (Bun+Hono)   recorder (Bun)   worker (Bun)        │
+           │        │                │              │             │
+           │        └──────── Postgres 17 + PostGIS + TimescaleDB + h3 ──────┐
+           │                                         ▲            │          │
+           │                    imagery (Python 3.12, uv) ─ claims jobs ─────┘
+           └───────────────────────────────────────────────────────┘
+```
+
+| Process | Language | Responsibility |
+|---|---|---|
+| `api` | TypeScript / Bun / Hono | Public HTTP API, auth, rate limits, report rendering (HTML → PDF via headless Chromium), signing |
+| `recorder` | TypeScript / Bun | Live AIS websocket → `ais_positions` (raw message kept), coverage-gap ledger on disconnects |
+| `worker` | TypeScript / Bun | Scheduler (cron lib) + job runner: backfill, interference grid, sanctions refresh, AIS↔radar matching, rules, policies, assessments, outbox delivery |
+| `imagery` | Python 3.12 (uv) | **Pixels only**: STAC search, scene download/AOI crop, Skylight detection, CFAR cross-check, Process API crops. Writes `scenes` / `detections` rows. Never exposed to a network. |
+
+**Hard boundary (Q3).** Everything vector or tabular is TypeScript plus PostGIS SQL: interpolation, matching, rules, scoring, wording. All verdict logic lives in one language.
+
+**Bus (Q4).** The only integration point is a Postgres `jobs` table:
+- columns: `id, kind, payload jsonb, status, attempts, run_after, locked_by, locked_at, result jsonb, error`
+- jobs are claimed with `FOR UPDATE SKIP LOCKED`
+- retries use exponential backoff, with a maximum of 8 attempts and then `failed`
+- both languages use the same SQL
+
+**Defaults I set (object if you disagree):**
+- DB access: `Bun.sql` with plain SQL. Migrations are numbered `.sql` files in `serverapp/db/migrations/` run by a small runner. Python uses `psycopg`.
+- No ORM. PostGIS-heavy queries read better as SQL.
+
+### 2.1 Folder layout
+```
+serverapp/
+  openapi.yaml            # source of truth (Q39)
+  SPEC.md
+  package.json  tsconfig.json  .env.example
+  src/
+    api/                  # Hono routes, generated types from openapi.yaml
+    recorder/
+    worker/               # scheduler, jobs
+    ingest/               # dma, aisstream, adsblol, sanctions (uk, ofac, eu)
+    geo/                  # interpolation, azimuth-shift model, h3 helpers
+    match/                # AIS↔radar classification
+    rules/R01.ts … R22.ts # one module per rule (§6)
+    policy/               # verdict policies (§7)
+    wording/en/           # versioned templates (Q12)
+    report/               # JSON → HTML → PDF, signing
+    lib/http.ts           # the ONLY outbound HTTP client: record/replay (Q29)
+    lib/audit.ts          # hash-chained audit log (Q27)
+  imagery/                # Python uv project
+    pyproject.toml  src/carpathum_imagery/{stac,download,skylight,cfar,crops,jobs}.py
+  db/migrations/*.sql
+  fixtures/golden/R##/*.json   # golden cases (Q30)
+  scripts/seed-demo.ts  scripts/eval.ts  scripts/pack-demo-bundle.ts
+  docker-compose.yml
+```
+
+---
+
+## 3. Data model (Q5, Q6, Q16, Q19, Q20, Q22, Q26)
+
+Raw observation tables are **append-only** (Q16). The application DB role has no `UPDATE` or `DELETE` on them.
+
+| Table | Key fields | Notes |
+|---|---|---|
+| `sources` | `id` (`src_dma`, `src_aisstream`, `src_adsblol`, `src_s1_cdse`, `src_uk_sanctions`, `src_ofac`, `src_eu_fsf`, `src_opensanctions`…), `licence`, `commercial_use`, `raw_redistribution`, `attribution`, `demo_only` | The licence registry. Blocked sources (GFW, Equasis, gpsjam, ADS-B Exchange) have **no ingester** (Q26). |
+| `coverage_gaps` | `source_id, area geometry, from, to, reason` | Our own outages, reconnects and missing archive days. Rules must consult this table (Q18). |
+| `vessels` | `id` (`vsl_` + ULID) | Opaque, stable hull identity (Q6). |
+| `vessel_identities` | `vessel_id, imo, mmsi, name, callsign, flag, ship_type, length_m, beam_m, valid_from, valid_to, source_id, basis` | Time-ranged; one hull can have many. |
+| `ais_positions` (hypertable) | `time, mmsi, lon/lat (geography), sog, cog, heading, nav_status, draught, source_id, receiver_id, raw` | Compressed after 7 days, kept forever (Q19). The `raw` message is kept. |
+| `ais_static` (hypertable) | `time, mmsi, imo, name, destination, eta, draught, dims, source_id, raw` | |
+| `scenes` | `id` (`scn_`), `mission, product_id, acquired_at (µs), footprint, orbit_direction, platform_heading, incidence, source_id, status, local_path, deleted_at` | Full scenes deleted after 30 days; re-downloadable by `product_id` (Q19). |
+| `detections` | `id` (`det_`), `scene_id, time, position, length_m, heading_deg, confidence, detector ('skylight@<sha>' \| 'cfar@<ver>'), crop_id` | Kept 10 years. |
+| `matches` | `id, scene_id, detection_id?, mmsi?, vessel_id?, class (matched\|dark\|fake_position\|undetermined), distance_m, azimuth_shift_m, interp_method, uncertainty_m, ruleset_version` | Computed: derived table, versioned. |
+| `interference_obs` (hypertable) | `time, h3_r5, icao_hash, nic, nac_p, alt_ft, source_id` | Aircraft are hashed. We keep no aircraft profiles. |
+| `interference_cells` | `h3_r5, window_start (1 h), aircraft_n, degraded_n, ratio, state (clean\|degraded\|jammed\|unknown), min_sample_met` | `unknown` when the sample is too small (Q20). Daily rollups in `interference_daily`. |
+| `sanctions_entries` | `id, list_id, list_version, imo, mmsi, name, listed_on, raw` | Refreshed daily. Each list version is kept. |
+| `anomalies` | `id` (`anm_`), `vessel_id, rule_id, time_range, geometry, status (open\|verified\|cleared\|expired), verified_by_scene_id` | Flags raised between passes, verified at the next pass. |
+| `assessments` | `id` (`asm_`), `org_id, vessel_id, window, status, verdict jsonb, manifest jsonb, manifest_sha256, supersedes, illustrative` | Immutable once `done` (Q9). |
+| `evidence_items` | `id` (`evd_`), `assessment_id, rule_id, rule_version, polarity, strength, …` | See the schema in openapi.yaml. |
+| `reports` | `id` (`rpt_`), `assessment_id, json_sha256, pdf_sha256, html_sha256, signature, key_id, created_at` | Kept 10 years. |
+| `osint_items` | `id, vessel_id, url, archived_copy_path, sha256, collected_at, claimed_place, claimed_time, verification (unverified\|verified\|contradicted), verified_by` | Vessel facts only. No people (GDPR). |
+| `orgs, users, api_keys` | `api_keys.hash` (argon2id), `prefix` (`cg_live_` / `cg_test_`), `scopes` | RLS on all tenant tables (Q22). |
+| `watchlists, watchlist_vessels, webhook_endpoints, push_devices` | `org_id` scoped | |
+| `outbox` | `id` (`evt_`), `type, payload, created_at`; `deliveries(endpoint, attempt, status, next_at)` | Q24 |
+| `usage_events` | `org_id, actor, kind, assessment_id, at` | Append-only (Q23). |
+| `audit_events` | `seq, at, actor, action, subject, details, prev_hash, hash` | Hash-chained. A signed chain head is published daily (Q27). |
+| `jobs` | see §2 | |
+
+**Size estimate (to confirm against the recorder):**
+- About 2–3k Baltic vessels live, averaging one message every 10–30 s, which is roughly 10–25 M positions a day raw.
+- That is about 2–4 GB a day before compression and about 0.2–0.4 GB a day after Timescale compression. 1–2 TB/year is too much for a single VPS long-term.
+- So the recorder stores every message for 7 days, then downsamples to 1 position per 30 s per vessel. Positions marked by any anomaly are kept at full rate. **Decided (O6):** downsampling accepted.
+
+---
+
+## 4. Ingestion and scheduling (Q17, Q18, Q34)
+
+| Job | Cadence (product) | Hackathon | Source / licence | On failure |
+|---|---|---|---|---|
+| AIS live recorder | continuous websocket, reconnect with backoff | Baltic + Constanța/Sulina boxes | aisstream.io: **licence unverified → `demo_only`** | Write a `coverage_gaps` row for the outage |
+| DMA backfill | daily file, on demand per date | the scene day ± 2 days | DMA: commercial use with attribution | Day marked as a gap; retry |
+| Digitraffic | continuous (roadmap) | — | CC BY 4.0 | gap |
+| Sentinel STAC search | hourly | one manual search | Copernicus Data Space: free, commercial OK | retry; scene `status=failed` |
+| Scene download + detection | on new scene in AOI | one scene, AOI crop | CDSE OData/S3 | job retry ×8 |
+| Interference grid | every 5 min → 1 h cells | the scene day | adsb.lol: **ODbL, see open question O1** | gap row for the cell/window |
+| Sanctions | daily 03:00 UTC + manual | once | UK (OGL), OFAC SDN, EU FSF | keep the previous version; flag stale after 48 h |
+| Matching + rules | after each scene / anomaly | scripted | — | — |
+| Outbox delivery | every 10 s | demo | — | retry with backoff for 24 h, then `dead` |
+
+**Rule (Q18).** A gap that overlaps a `coverage_gaps` row can never become incriminating evidence. It becomes a limitation.
+
+---
+
+## 5. Analysis pipeline
+
+1. **Detection (Python).**
+   - Skylight vessel detector on the Sentinel-1 VV/VH AOI crop gives position, length, heading and confidence.
+   - CFAR runs independently as an explainable cross-check. Each detection records its agreement with the other detector (`cfar_agrees`).
+   - Acquisition time is taken per detection from the product's azimuth time, not the scene start time.
+   - Weights are pinned by SHA-256, which goes into the manifest.
+2. **Interpolation (Q36).**
+   - Bracketing positions within ±10 min: great-circle interpolation.
+   - Otherwise, dead-reckoning from SOG/COG for up to 30 min, with the uncertainty radius growing at `0.5 kn × Δt + 50 m`.
+   - Beyond 30 min: `undetermined` ("no reliable AIS at image time").
+3. **Azimuth-shift correction (Q35).** Predict the SAR Doppler displacement `Δaz ≈ R · v_r / V_sat` from AIS velocity and scene geometry, then shift the AIS-predicted point before matching.
+4. **Matching (Q35).** Tolerance parameters are versioned in the ruleset.
+   - Search radius = `max(300 m, interp_uncertainty + 2·σ_geoloc)`.
+   - Length tolerance = ±30 % or ±20 m.
+   - Classes: `matched` / `dark` (detection, no AIS) / `fake_position` (AIS, no detection) / `undetermined`.
+   - `fake_position` is suppressed when the AIS length is under 30 m, the ship is within 1 km of shore or the image edge, or it is in a known shore-clutter mask.
+5. **Interference grid (Q20).**
+   - Aircraft with `nic` under the threshold or `nac_p` under the threshold count as degraded. Thresholds are in the ruleset, and the default is NIC < 7.
+   - Cell state per 1 h window: `jammed` when the ratio is ≥ 0.3 and n ≥ 5; `unknown` when n < 5.
+   - The methodology says plainly that aircraft at altitude see jammers much farther away than a ship at sea level, so the grid **overstates** the extent of interference at the surface.
+6. **Neighbour test.**
+   - For each anomaly on vessel V at time t, look at vessels within 20 nm over t ± 15 min. Thresholds are in the ruleset.
+   - The question is whether they showed the same anomaly type (lost fix, or a jump with the same displacement vector within tolerance).
+   - Result: `shared` (k ≥ 2 unrelated neighbours), `alone`, or `no_neighbours` (no comparison is possible, which is a limitation).
+   - Repeated glitches clear a ship only if the neighbours were hit too.
+7. **Rules (§6) → evidence items → verdict policy (§7) → assessment → report.**
+
+---
+
+## 6. Rule catalogue (Q33)
+
+Each rule is a module `src/rules/R##.ts` that exports a manifest and an `evaluate(ctx)` function returning `EvidenceItem[]`. The manifest has these fields:
+- `id`, `version`, `title`
+- `signal`
+- `needs`: the data it requires
+- `weight`: `weak | moderate | strong`
+- `polarity`: `incriminating | exculpatory`
+- `innocent_explanations`: an array of `{id, check}`
+- `evidence_template` (wording key)
+
+Each innocent explanation is reported as `ruled_out | not_ruled_out | not_checkable` (with the basis), so a report shows what was checked and what wasn't.
+
+| ID | Activity | Weight | Polarity | Hackathon | Data needs |
+|---|---|---|---|---|---|
+| R01 | Dark STS / dark detection | strong | incr. | **yes (radar-only variant: dark detection near a vessel)** | detections, matches, STS zones |
+| R02 | Cargo loaded while dark | moderate | incr. | no | draught (ais_static), port calls, gaps |
+| R03 | Loitering at sea | weak | incr. | no | tracks, anchorages, STS hotspots, weather |
+| R04 | AIS gap with good reception | moderate | incr. | **yes** | positions, neighbour reception, coverage_gaps, interference cells |
+| R05 | Lone jump / impossible speed | moderate | incr. | **yes** | positions (multi-receiver), neighbour test |
+| R06 | Area-spoofing victim pattern | strong | **exculp.** | **yes** | positions, neighbour displacement clustering |
+| R07 | Circle / frozen spoofing | moderate | incr. | no | positions, imagery |
+| R08 | AIS here, radar nobody | strong | incr. | **yes** | matches (`fake_position`) |
+| R09 | Size mismatch | moderate | incr. | no (cheap: maybe) | matches, identities |
+| R10 | Identity cloning | strong | incr. | no | positions per MMSI/IMO |
+| R11 | Zombie / fake IMO | moderate | incr. | partial (check digit only) | identities; registry = roadmap |
+| R12 | Identity swap at sea | moderate | incr. | no | tracks, identities |
+| R13 | Flag problems | weak | incr. | **yes** | MMSI MID table, false-flag list, identity history |
+| R14 | Ownership / insurer red flags | moderate | incr. | no (source not connected) | registry |
+| R15 | Old tanker, risky trades | weak | incr. | no | registry, port calls |
+| R16 | Meeting a sanctioned ship | strong | incr. | **yes** | sanctions, encounters (low speed + duration) |
+| R17 | Hidden port call | moderate | incr. | no | port polygons, tracks, gaps |
+| R18 | Fake port call (victim) | strong | **exculp.** | no (stretch) | port polygons, neighbour test, imagery |
+| R19 | Destination games | weak | incr. | no | ais_static |
+| R20 | Loitering over cables/pipelines | moderate | incr. | no | cable/pipeline geometries |
+| R21 | Jamming as cover | moderate | incr. | partial (via neighbour test `alone` inside a jammed cell) | interference cells, neighbour test |
+| R22 | Trading after designation | strong | incr. | **yes** | sanctions, port calls/activity |
+
+Every rule needs at least one passing golden case and one case where an innocent explanation correctly suppresses it (Q30).
+
+---
+
+## 7. Verdict policy (Q33, Q28)
+
+The policy is a versioned, ordered list of clauses (`policy/v1.ts`). The first clause that matches wins. Every verdict reports the `policy_clause` that fired, plus the evidence IDs that satisfied it.
+
+1. **P0 Insufficient.** Required coverage is missing for the window: AIS coverage is below a threshold, or every relevant anomaly overlaps `coverage_gaps`/`no_neighbours` with no imagery. Result: `INSUFFICIENT_EVIDENCE`.
+2. **P1 Self-spoofing.**
+   - Condition: R08 strong (imagery contradicts the AIS position), **or** R05 together with R07 or R21 (`alone`).
+   - Exculpatory R06/R18 evidence for the same time is not contradicted by imagery.
+   - Result: `SELF_SPOOFING_SUSPECTED`.
+3. **P2 Dark activity.**
+   - Condition: R01, **or** R04 together with one of {R02, R17, R16}.
+   - Result: `DARK_ACTIVITY_SUSPECTED`.
+4. **P3 Spoofing victim.**
+   - Condition: R06 or R18 present, no R08 at the same time, and the track resumes consistently.
+   - Result: `INTERFERENCE_VICTIM_SPOOFING`.
+5. **P4 Jamming victim.**
+   - Condition: lost or degraded fixes inside `jammed` cells, neighbour test `shared`, and no R08.
+   - Result: `INTERFERENCE_VICTIM_JAMMING`.
+6. **P5 Weak-only.**
+   - Condition: only `weak` incriminating items, any number of them.
+   - Result: **`CLEAN`** with the items listed as observations, or `INSUFFICIENT_EVIDENCE` if coverage is marginal.
+   - Single weak signals never produce a suspicious verdict.
+7. **P6 Clean.** Otherwise: `CLEAN`.
+
+**Confidence (Q11).** Values are `low | medium | high`, set by explicit rules:
+- `high`: imagery corroborates and coverage is complete.
+- `medium`: AIS evidence only, with complete coverage.
+- `low`: any material limitation.
+
+There is no numeric probability until we have calibrated it. An uncalibrated `ordering_score` is included only for sorting results within a class, and its name says what it is.
+
+**No-upgrade rule (Q28).** Missing data can only lower confidence or produce `INSUFFICIENT_EVIDENCE`.
+
+**OSINT.** It lives in its own section with capped weight and can never change the verdict class unless imagery, AIS or an official source confirms it. Reports show it as "N sightings, M verified".
+
+**Wording (Q12).**
+- Templates live in `wording/en@<version>`. Romanian comes later.
+- The wording is always graded ("consistent with …", "we found no evidence of …") and never an accusation.
+- A lint test rejects banned words in the templates (e.g. "smuggling", "illegal", "guilty", "criminal").
+
+---
+
+## 8. Assessments, reports, reproducibility (Q9, Q13–Q16)
+
+**Creating an assessment.**
+- `POST /v1/assessments {vessel_id, from, to}` with an optional `Idempotency-Key` header.
+- The `input manifest hash` is computed from the inputs.
+- If a `done` computation with that hash exists, the server returns `200` with a new org-scoped assessment record that reuses the stored result (Q22).
+- Otherwise it returns `202` and the client polls `GET /v1/assessments/{id}` or receives the `assessment.completed` event.
+
+**Immutability.** A `done` assessment never changes. `POST /v1/assessments/{id}/replay` runs the current code on the original manifest's inputs. It creates a new assessment with `replays: asm_…` and a `diff`.
+
+**Manifest.** It records:
+- `ruleset_version`, `policy_version`, `wording_version`
+- `models[{name, weights_sha256}]`
+- `code_git_sha`
+- `inputs[{source_id, table, time_range, area, row_count, sha256}]`
+- `sanctions_list_versions`
+
+**Reports (Q13).**
+- Canonical JSON (RFC 8785 JCS) → HTML template → PDF via headless Chromium.
+- All three are built from the same template. They include the map and the image crops.
+- Attribution for every source used is added automatically.
+- Licence enforcement (Q26):
+  - raw positions from `raw_redistribution=false` sources appear only as derived evidence (e.g. "AIS gap 14:02–19:40 UTC"), never as raw tracks
+  - `demo_only` sources are allowed only in `demo` mode outputs, which are labelled as demo
+
+**Integrity (Q14).**
+- The server computes SHA-256 of the JCS JSON and of the PDF bytes, and signs them with an Ed25519 key (`key_id`).
+- `GET /v1/signing-keys` returns the public keys, which are also published on the static site.
+- `GET /v1/reports/{id}/verify` checks them.
+- The private key lives in an env file on the host, never in git.
+
+---
+
+## 9. Auth, tenancy, limits, alerts (Q21–Q24)
+
+- **Machine clients.** `Authorization: Bearer cg_live_…` API keys, stored as an argon2id hash with a prefix and scopes.
+- **Apps.** OAuth 2.1 Authorization Code + PKCE (`/oauth/authorize`, `/oauth/token`). Access tokens are JWTs signed with EdDSA and last 15 min. Refresh tokens rotate and last 30 days.
+- **Hackathon issuer.** A built-in issuer with seeded demo users, using the same contract. We swap to a self-hosted IdP later with no client change.
+- **Roles.** `admin`, `analyst`, `underwriter`, `owner`. An `owner` sees only vessels linked to its org's fleet and its own uploads.
+- **Tenancy.** Postgres RLS uses `org_id` from the session (`SET app.org_id`). Observation data is global. Assessments, reports, watchlists, webhooks and uploads are tenant-private.
+- **Rate limits.** A token bucket per key or user. Responses carry `RateLimit-Limit/Remaining/Reset` headers, and `429` comes with `Retry-After`.
+  - Demo endpoints: per-IP, read-only, cached.
+- **Metering.** A `usage_events` row for each assessment that completes with a report. Re-reads are free.
+- **Events (outbox).** Event types:
+  - `assessment.completed`
+  - `watch.status_changed`
+  - `vessel.sanctions_listed`
+  - `interference.zone_changed`
+- **Webhooks.** HMAC-SHA256 signature in `Carpathum-Signature: t=…,v1=…`, at-least-once delivery, dedupe by event `id`, retries for 24 h. `GET /v1/events?after=` is the polling fallback.
+- **Push.** FCM for Android. The device registers via `POST /v1/push-devices`. Push carries only an event ID and a title, never evidence.
+
+---
+
+## 10. Compliance (Q25–Q27)
+
+- **GDPR.** We track vessels, not people. There are no crew or person profiles. ICAO aircraft IDs are hashed with a rotating salt. OSINT stores vessel facts only. Uploads strip personal fields.
+- **Audit (Q27).**
+  - `audit_events` is hash-chained.
+  - The DB role can only `INSERT` into it.
+  - A daily signed chain head is published.
+  - Every API request that creates or reads an assessment or report is logged with: actor, org, subject, versions.
+- **EU AI Act.** My reading, **not legal advice**: marine insurance risk scoring is not an Annex III high-risk use. We still publish transparency material (methodology, error rates, human-oversight statement: "verdicts support, not replace, underwriter judgement").
+- **DORA.** Our buyers are financial entities, which makes us an ICT third-party provider. Roadmap: incident process, exit plan, audit-rights info pack.
+- **Owner uploads (Q25).** Contract only today (`x-stage: roadmap`). They are self-reported evidence that can only support exculpation when consistent with independent data.
+
+---
+
+## 11. Demo mode (Q29)
+
+- `DEMO_MODE=live | record | offline`.
+- `src/lib/http.ts` (and `imagery/.../http.py`) are the only outbound HTTP clients. They save responses to `data/cache/<host>/<sha256(request)>` in `record` mode and only replay in `offline` mode. A cache miss in `offline` mode is a loud error.
+- `scripts/seed-demo.ts` builds the deterministic scenario: fixed ULIDs, fixed clock (`DEMO_NOW`).
+- `scripts/pack-demo-bundle.ts` creates `demo-bundle-<date>.tar.zst` (the cache, the cropped scene, the PMTiles basemap) for a GitHub release asset. `data/` is gitignored.
+
+---
+
+## 12. Testing and quality (Q30)
+
+- `bun test` (TypeScript) and `pytest` (Python).
+- Golden cases in `fixtures/golden/R##/`: input → expected evidence items, plus the suppressing innocent case.
+- Policy tests: each clause has fixtures, including "single weak signal → not suspicious".
+- Contract tests: every response in tests is validated against `openapi.yaml`.
+- `scripts/eval.ts` outputs the following, which feed the static site's error-rates page:
+  - dark-detection precision/recall
+  - AIS↔radar match precision
+  - false-positive rate on jamming victims
+  - sample size, dataset and date for each figure
+- **Today the honest status of almost all of these is `not_yet_measured`, and the API says so.**
+
+---
+
+## 13. Deployment and ops (Q31, Q32)
+
+- **Today: laptop only.** `docker compose up` runs postgres (timescale-ha image with PostGIS; the h3 extension is to be verified), api, recorder, worker and imagery.
+- **Later: EU VPS.** The same Compose file plus Caddy (TLS). Nightly `pg_dump` goes to off-box storage, and a restore is tested once.
+- **Env.** `.env.example` is committed. The real `.env` is never committed. Secrets:
+  - `CDSE_CLIENT_ID/SECRET`
+  - `AISSTREAM_API_KEY`
+  - `SIGNING_KEY_ED25519`
+  - `JWT_SIGNING_KEY`
+  - `DATABASE_URL`
+  - `FCM_SERVICE_ACCOUNT_JSON`
+  - `WEBHOOK_SECRET_PEPPER`
+- **Observability.** Structured JSON logs with `request_id`; `/healthz` and `/readyz`; `GET /v1/status` gives per-source freshness and open coverage gaps.
+
+---
+
+## 14. Open questions and risks
+
+| # | Item | Owner / next step |
+|---|---|---|
+| O1 | adsb.lol is ODbL share-alike. Is exposing `interference_cells` via the API "public use of a derivative database", which would oblige us to publish the grid under ODbL? Reports and maps (produced works) likely need attribution only. | Legal check. Until then the cell endpoints are attributed and we assume ODbL may apply. |
+| O2 | aisstream.io licence unverified; Black Sea coverage unknown | Kept `demo_only`. Measure coverage once the recorder runs. |
+| O3 | Skylight weights licence (stated Apache-2.0) and CPU inference time on a laptop for an AOI crop | Verify the repo licence, then time one crop. Fall back to CFAR-only if it's too slow. |
+| O4 | Does DMA archive coverage reach the chosen scene area? | Download that day's file first. |
+| O5 | adsb.lol historical data for the scene date (I believe daily history dumps exist; not verified) | Verify before choosing the scene date. |
+| O6 | AIS downsampling after 7 days (§3) | **Decided:** accepted (full rate 7 days, then 1 per 30 s per vessel, anomaly positions kept at full rate). |
+| O7 | Timescale TSL vs pure OSS if we later move to managed Postgres | Revisit at VPS time. |
+| O8 | Postgres `h3` extension availability in the Timescale image | Fall back to h3-js and store indexes as text. |
+| O9 | IMO GISIS automated-lookup terms | Unverified, so not used. |
+| R1 | No AIS recorder running yet (Q8: spec first): our own history starts only once this spec is approved | Start the recorder right after approval. |
