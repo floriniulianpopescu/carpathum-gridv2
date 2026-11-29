@@ -8,8 +8,10 @@
  * 2026.11.29-2  sar.azimuthShiftSign = -1, verified on the demo scene (interference params unchanged)
  * 2026.11.29-3  distance-based reception test, ambiguous-association pass, valid-data area for image checks
  * 2026.11.29-4  length mismatch as a ratio band measured on matched ships
+ * 2026.11.29-5  continuous-reception test for gaps; small/leisure craft and near-shore gaps excluded
+ * 2026.11.29-6  steady own reception required before/after a silence
  */
-export const RULESET_VERSION = "2026.11.29-4";
+export const RULESET_VERSION = "2026.11.29-6";
 
 export const interference = {
   h3Resolution: 5,
@@ -27,6 +29,45 @@ export const interference = {
 } as const;
 
 export const neighbour = { radiusNm: 20, windowMinutes: 15, minAffected: 2 } as const;
+
+/** Track-level rules (R04/R05/R06/R21). Starting values, not calibrated. */
+export const track = {
+  /** An AIS silence counts as a gap from this many minutes (class A reports every 2 s–3 min). */
+  gapMinMinutes: 15,
+  /**
+   * Same-area reception during a gap: ≥ this many other vessels received CONTINUOUSLY (no silence
+   * longer than receptionContinuityMaxGapMin) within receptionRadiusM of each path sample.
+   * (-5: "≥ 1 fix from 3 vessels" accepted patchy long-range reception: 7 of 8 R04s on the demo
+   * scene were cargo ships in the DMA fringe or a moored leisure craft.)
+   */
+  gapReceptionMinVessels: 3,
+  receptionContinuityMaxGapMin: 10,
+  /** No R04/R21 for small or leisure craft (AIS not mandatory, class B sporadic) or within this distance of shore. */
+  gapMinVesselLengthM: 30,
+  gapExcludedShipTypes: ["Pleasure", "Sailing"],
+  gapShoreBufferM: 1_000,
+  /**
+   * The vessel ITSELF must have been received steadily right before the silence (and right after,
+   * for closed gaps): ≥ ownMinFixes in ownWindowMin and no interval > ownMaxIntervalS. A signal that
+   * is already fading means the vessel is at the edge of the receiver's range, not switching off.
+   * (-6: chosen after inspecting the demo scene — well-covered vessels report every 2–6 s; 5 of 6
+   * remaining R04 gaps followed fading reception. Round values, uncalibrated.)
+   */
+  ownWindowMin: 30,
+  ownMinFixes: 60,
+  ownMaxIntervalS: 120,
+  /** A neighbour is "also affected" if its own gap covers ≥ this share of the vessel's gap. */
+  neighbourGapOverlapShare: 0.5,
+  maxSpeedKn: 50,
+  jumpMinDistanceM: 2_000,
+  jumpMinDtS: 10,
+  /** R06: two jumps are "the same jump" if their end points are within this distance. */
+  sameJumpEndM: 2_000,
+} as const;
+
+/** Sanctions / encounter rules (R16/R22). */
+export const encounter = { maxDistanceM: 500, maxSpeedKn: 3, minDurationMin: 30 } as const;
+export const darkSts = { maxDistanceM: 1_000, maxSpeedKn: 3 } as const;
 
 export const matching = {
   minRadiusM: 300,

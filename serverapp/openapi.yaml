@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Carpathum Grid API
-  version: 1.0.0-preview.1
+  version: 1.0.0-preview.3
   summary: Maritime risk intelligence — interference victims vs deliberate position hiding.
   description: |
     Every verdict is backed by evidence items, a stated confidence and per-component
@@ -1134,7 +1134,7 @@ components:
       type: object
       required: [list_id, list_version, matched_on, listed_on]
       properties:
-        list_id: { type: string, enum: [uk, ofac_sdn, eu_fsf, opensanctions_demo] }
+        list_id: { type: string, enum: [uk, ofac_sdn, eu_vessels, eu_fsf, opensanctions_demo], description: 'eu_vessels added in 1.0.0-preview.3 (Reg. 833/2014 Annex XLII via the EU Sanctions Map consolidated file).' }
         list_version: { type: string }
         entry_ref: { type: string }
         matched_on: { type: string, enum: [imo, mmsi, name_fuzzy] }
@@ -1410,6 +1410,13 @@ components:
         policy_clause: { type: string, examples: [P4] }
         policy_version: { type: string }
         evidence_ids: { type: array, items: { type: string }, description: Evidence that satisfied the clause }
+        compliance_flag_ids:
+          type: array
+          items: { type: string }
+          description: |
+            Compliance / identity findings (e.g. R22 listed and active, R12 name differs from the
+            listing, R13 MMSI country differs from the listed flag). They NEVER change the verdict
+            class, which describes position integrity only. Added in 1.0.0-preview.2.
         ordering_score_uncalibrated:
           type: [number, 'null']
           description: For ordering within a class only. Not a probability.
@@ -1424,6 +1431,7 @@ components:
         title: { type: string }
         polarity: { type: string, enum: [incriminating, exculpatory, neutral] }
         strength: { type: string, enum: [weak, moderate, strong] }
+        compliance: { type: boolean, description: 'True for compliance/identity findings (see Verdict.compliance_flag_ids). Added in 1.0.0-preview.2.' }
         time_range: { $ref: '#/components/schemas/TimeRange' }
         geometry: { $ref: '#/components/schemas/GeoJsonGeometry' }
         text: { type: string, description: Graded wording from template }
@@ -1488,7 +1496,7 @@ components:
       properties:
         code:
           type: string
-          examples: [registry_not_connected, no_imagery_in_window, our_outage_overlaps_gap, no_neighbours, below_radar_resolution, demo_only_source_excluded, sanctions_list_stale]
+          examples: [source_not_connected, no_imagery_in_window, our_outage_overlaps_gap, gap_without_shown_reception, gap_after_fading_reception, gap_near_shore, gap_small_or_leisure_craft, left_recorded_area, imagery_undetermined_ambiguous_association, no_imo, demo_only_source_excluded, sanctions_list_stale]
         text: { type: string }
         affects_rules: { type: array, items: { $ref: '#/components/schemas/RuleId' } }
 
@@ -1511,9 +1519,18 @@ components:
       properties:
         sha256: { type: string, description: Hash of this manifest (JCS) }
         ruleset_version: { type: string }
+        runner_version: { type: string, description: Version of the assessment runner's own logic; part of the manifest hash. Added in 1.0.0-preview.3. }
+        rule_versions:
+          type: object
+          additionalProperties: { type: string }
+          description: Version of every rule R01–R22; part of the manifest hash. Added in 1.0.0-preview.2.
         policy_version: { type: string }
         wording_version: { type: string }
-        code_git_sha: { type: string }
+        code_git_sha: { type: string, description: Recorded for audit; not part of the manifest hash. }
+        reference:
+          type: object
+          description: Reference-data versions used (e.g. MID table, interference-cell ruleset). Added in 1.0.0-preview.2.
+          additionalProperties: { type: [string, 'null'] }
         models:
           type: array
           items:
