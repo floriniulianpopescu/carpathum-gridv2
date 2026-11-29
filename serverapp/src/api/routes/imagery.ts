@@ -1,7 +1,7 @@
 /** Scenes, radar detections with match classes, and the interference grid. */
 import { Hono } from "hono";
 import type { AppEnv, Deps } from "../env";
-import { point } from "../present";
+import { isMasked, point } from "../present";
 import {
   bad,
   decodeCursor,
@@ -47,7 +47,7 @@ export function imageryRoutes(d: Deps) {
     const after = decodeCursor(q.cursor) ?? "";
     const rows = await sql`
       SELECT s.id, s.mission, s.platform, s.product_id, s.acquired_at, s.orbit_direction, ST_AsGeoJSON(s.footprint) AS footprint, s.source_id, s.status, s.illustrative,
-        (SELECT detections FROM detection_runs dr WHERE dr.scene_id = s.id AND dr.status = 'done' ORDER BY dr.id DESC LIMIT 1) AS detection_count FROM scenes s
+        (SELECT detections FROM detection_runs dr WHERE dr.scene_id = s.id AND dr.status = 'done' AND dr.detector NOT LIKE 'illustrative%' ORDER BY dr.id DESC LIMIT 1) AS detection_count FROM scenes s
       WHERE s.id > ${after} AND s.deleted_at IS NULL
         AND (${q.mission ?? null}::text IS NULL OR s.mission = ${q.mission ?? null})
         AND (${from}::timestamptz IS NULL OR s.acquired_at >= ${from}) AND (${to}::timestamptz IS NULL OR s.acquired_at < ${to})
@@ -65,7 +65,7 @@ export function imageryRoutes(d: Deps) {
     if (!SCENE_ID.test(id)) throw bad("invalid scene id", "/sceneId");
     const [r] =
       await sql`SELECT s.id, s.mission, s.platform, s.product_id, s.acquired_at, s.orbit_direction, ST_AsGeoJSON(s.footprint) AS footprint, s.source_id, s.status, s.illustrative,
-        (SELECT detections FROM detection_runs dr WHERE dr.scene_id = s.id AND dr.status = 'done' ORDER BY dr.id DESC LIMIT 1) AS detection_count FROM scenes s WHERE s.id = ${id} AND s.deleted_at IS NULL`;
+        (SELECT detections FROM detection_runs dr WHERE dr.scene_id = s.id AND dr.status = 'done' AND dr.detector NOT LIKE 'illustrative%' ORDER BY dr.id DESC LIMIT 1) AS detection_count FROM scenes s WHERE s.id = ${id} AND s.deleted_at IS NULL`;
     if (!r) throw notFound(`scene ${id}`);
     return c.json(sceneJson(r));
   });
@@ -76,16 +76,18 @@ export function imageryRoutes(d: Deps) {
     const classes = (c.req.query("class") ?? "").split(",").filter(Boolean);
     for (const k of classes) if (!CLASSES.has(k)) throw bad(`unknown class ${k}`, "/class");
     const bbox = parseBbox(c.req.query("bbox"));
+    const masked = isMasked(c.get("principal"));
     const [scene] = await sql`SELECT acquired_at FROM scenes WHERE id = ${id}`;
     if (!scene) throw notFound(`scene ${id}`);
     const rows = await sql`
       WITH run AS (SELECT id FROM match_runs WHERE scene_id = ${id} AND status = 'done' ORDER BY id DESC LIMIT 1)
       SELECT m.class, m.undetermined_reason, m.detection_id, m.mmsi, m.radar_length_m, m.ais_length_m, m.distance_m, m.azimuth_shift_m,
              m.interp_method, m.uncertainty_m, m.illustrative, d.lon AS dlon, d.lat AS dlat, d.confidence, d.cfar_agrees,
-             m.apparent_lon, m.apparent_lat, i.vessel_id
+             m.apparent_lon, m.apparent_lat, i.vessel_id,
+             EXISTS (SELECT 1 FROM sanctions_vessels sv WHERE sv.imo = i.imo OR sv.mmsi = i.mmsi) AS listed
       FROM matches m JOIN run ON run.id = m.run_id
       LEFT JOIN detections d ON d.id = m.detection_id
-      LEFT JOIN LATERAL (SELECT vessel_id FROM vessel_identities vi WHERE vi.mmsi = m.mmsi::text ORDER BY valid_from DESC LIMIT 1) i ON true
+      LEFT JOIN LATERAL (SELECT vessel_id, imo, mmsi FROM vessel_identities vi WHERE vi.mmsi = m.mmsi::text ORDER BY valid_from DESC LIMIT 1) i ON true
       WHERE (${classes.length === 0} OR m.class = ANY(${classes}::text[]))`;
     const features = rows
       .map((r: Record<string, unknown>) => {
@@ -104,7 +106,8 @@ export function imageryRoutes(d: Deps) {
             class: r.class,
             detection_id: r.detection_id ?? null,
             vessel_id: r.vessel_id ?? null,
-            mmsi: r.mmsi === null ? null : String(r.mmsi),
+            mmsi:
+              r.mmsi === null || (masked && !r.listed && !r.illustrative) ? null : String(r.mmsi),
             radar_length_m: n(r.radar_length_m),
             ais_length_m: n(r.ais_length_m),
             heading_deg: null, // SAR axis is 180° ambiguous (SPEC §5.1)
@@ -138,13 +141,16 @@ export function imageryRoutes(d: Deps) {
     if (to <= from) throw bad("to must be after from", "/to");
     if (to.getTime() - from.getTime() > MAX_CELL_WINDOW_MS)
       throw bad("cell queries are limited to 48 hours", "/to");
+    // Illustrative cells (demo scenario) only on explicit request; they are labelled per feature.
+    const includeIllustrative = c.req.query("include_illustrative") === "true";
     const states = (c.req.query("state") ?? "").split(",").filter(Boolean);
     for (const s of states) if (!STATES.has(s)) throw bad(`unknown state ${s}`, "/state");
     const rows = await sql`
-      WITH ver AS (SELECT max(ruleset_version) AS v FROM interference_cells WHERE window_start >= ${new Date(from.getTime() - 3_600_000)} AND window_start < ${to})
-      SELECT h3_r5::text AS h3, window_start, state, aircraft_n, degraded_n, ratio, ST_AsGeoJSON(geom) AS g
+      WITH ver AS (SELECT max(ruleset_version) AS v FROM interference_cells WHERE ruleset_version <> 'illustrative' AND window_start >= ${new Date(from.getTime() - 3_600_000)} AND window_start < ${to})
+      SELECT h3_r5::text AS h3, window_start, state, aircraft_n, degraded_n, ratio, ST_AsGeoJSON(geom) AS g, c.ruleset_version = 'illustrative' AS illustrative
       FROM interference_cells c, ver
-      WHERE c.ruleset_version = ver.v AND c.window_start >= ${new Date(from.getTime() - 3_600_000)} AND c.window_start < ${to}
+      WHERE (c.ruleset_version = ver.v OR (c.ruleset_version = 'illustrative' AND ${includeIllustrative}))
+        AND c.window_start >= ${new Date(from.getTime() - 3_600_000)} AND c.window_start < ${to}
         AND c.geom && ST_MakeEnvelope(${bbox[0]}, ${bbox[1]}, ${bbox[2]}, ${bbox[3]}, 4326)
         AND (${states.length === 0} OR c.state = ANY(${states}::text[]))
       ORDER BY window_start, h3 LIMIT ${MAX_CELLS + 1}`;
@@ -169,6 +175,7 @@ export function imageryRoutes(d: Deps) {
             aircraft_n: number;
             degraded_n: number;
             ratio: number | null;
+            illustrative: boolean;
             g: string;
           }) => ({
             type: "Feature",
@@ -180,6 +187,7 @@ export function imageryRoutes(d: Deps) {
               aircraft_n: r.aircraft_n,
               degraded_n: r.degraded_n,
               ratio: r.ratio,
+              illustrative: r.illustrative,
             },
           }),
         ),
@@ -194,7 +202,7 @@ export function imageryRoutes(d: Deps) {
     const to = parseTime(c.req.query("to"), "to", true) as Date;
     if (to <= from) throw bad("to must be after from", "/to");
     const [r] = await sql`
-      WITH ver AS (SELECT max(ruleset_version) AS v FROM interference_cells WHERE h3_r5 = ${h3}::h3index),
+      WITH ver AS (SELECT max(ruleset_version) AS v FROM interference_cells WHERE h3_r5 = ${h3}::h3index AND ruleset_version <> 'illustrative'),
       days AS (
         SELECT date_trunc('day', window_start) AS day, bool_or(state <> 'unknown') AS observed, bool_or(state = 'jammed') AS jammed
         FROM interference_cells, ver WHERE h3_r5 = ${h3}::h3index AND ruleset_version = ver.v AND window_start >= ${from} AND window_start < ${to}

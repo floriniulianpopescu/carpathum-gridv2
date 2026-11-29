@@ -42,8 +42,12 @@ export async function buildContext(
   ] as string[];
 
   // Licence enforcement (Q26): demo-only sources are used only in demo mode.
+  // Isolation (SPEC §1.3): illustrative data is used ONLY when an illustrative vessel is assessed,
+  // so constructed tracks can never become neighbours or evidence for a real vessel.
+  const illustrativeVessel = Boolean(v?.illustrative);
   const allowed = (
-    await sql`SELECT id FROM sources WHERE kind = 'ais' AND (${opts.demo} OR NOT demo_only)`
+    await sql`SELECT id FROM sources WHERE kind = 'ais' AND (${opts.demo} OR NOT demo_only)
+              AND (id <> 'src_illustrative' OR ${illustrativeVessel})`
   ).map((r: { id: string }) => r.id);
   const qFrom = new Date(from - MARGIN_MS);
   const qTo = new Date(to + MARGIN_MS);
@@ -114,10 +118,12 @@ export async function buildContext(
     ? await sql`
       WITH env AS (SELECT ST_Expand(ST_Envelope(ST_Collect(geom)), 0.5) AS g FROM ais_positions
                    WHERE mmsi = ${mmsi} AND source_id = ANY(${allowed}::text[]) AND time BETWEEN ${qFrom} AND ${qTo}),
-           ver AS (SELECT max(ruleset_version) AS v FROM interference_cells WHERE window_start BETWEEN ${new Date(from - 3_600_000)} AND ${qTo})
-      SELECT h3_r5::text AS h3, extract(epoch from window_start) * 1000 AS ws, state, aircraft_n, ST_AsGeoJSON(geom) AS ring, ver.v AS version
+           ver AS (SELECT max(ruleset_version) AS v FROM interference_cells
+                   WHERE ruleset_version <> 'illustrative' AND window_start BETWEEN ${new Date(from - 3_600_000)} AND ${qTo})
+      SELECT h3_r5::text AS h3, extract(epoch from window_start) * 1000 AS ws, state, aircraft_n, ST_AsGeoJSON(geom) AS ring, c.ruleset_version AS version
       FROM interference_cells c, env, ver
-      WHERE c.ruleset_version = ver.v AND c.window_start BETWEEN ${new Date(from - 3_600_000)} AND ${qTo} AND c.geom && env.g`
+      WHERE (c.ruleset_version = ver.v OR (c.ruleset_version = 'illustrative' AND ${illustrativeVessel}))
+        AND c.window_start BETWEEN ${new Date(from - 3_600_000)} AND ${qTo} AND c.geom && env.g`
     : [];
   const cellStates = cells.map(
     (c: { ws: string; state: "clean"; aircraft_n: number; ring: string }) => ({
@@ -127,7 +133,8 @@ export async function buildContext(
       ring: (JSON.parse(c.ring) as { coordinates: [number, number][][] }).coordinates[0] ?? [],
     }),
   );
-  const cellsVersion: string | null = cells[0]?.version ?? null;
+  const cellsVersion: string | null =
+    [...new Set(cells.map((c: { version: string }) => c.version))].sort().join("+") || null;
   inputs.push({
     source_id: "src_adsblol",
     table: `interference_cells@${cellsVersion ?? "none"}`,

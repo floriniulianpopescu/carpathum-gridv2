@@ -159,10 +159,12 @@ describe.skipIf(!HAS_DB)("API contract", () => {
     expectContract("/v1/scenes/{sceneId}", "GET", one.res, one.body);
     const det = await call(`/v1/scenes/${scene.id}/detections`);
     expectContract("/v1/scenes/{sceneId}/detections", "GET", det.res, det.body);
-    const classes = det.body.features.map(
-      (f: { properties: { class: string } }) => f.properties.class,
+    const real = det.body.features.filter(
+      (f: { properties: { illustrative: boolean } }) => !f.properties.illustrative,
     );
-    expect(classes.filter((c: string) => c === "matched")).toHaveLength(21);
+    const classes = real.map((f: { properties: { class: string } }) => f.properties.class);
+    expect(classes.filter((c: string) => c === "matched")).toHaveLength(21); // real rows unchanged by demo data
+    expect(det.body.features.length - real.length).toBe(2); // two labelled illustrative rows (cases B, C)
     const cells = await call(
       "/v1/interference/cells?bbox=14.7,54.3,19.5,56.2&from=2026-11-26T16:00:00Z&to=2026-11-26T17:00:00Z&state=jammed,degraded",
     );
@@ -240,6 +242,97 @@ describe.skipIf(!HAS_DB)("API contract", () => {
     expect((await call(`/v1/watchlists/${w.body.id}`, { method: "DELETE" })).res.status).toBe(204);
     const ev = await call("/v1/events?type=assessment.completed&limit=5");
     expectContract("/v1/events", "GET", ev.res, ev.body);
+  });
+
+  test("public demo scenario: contract, labelled illustrative cases, real cases, masking", async () => {
+    const d = await call("/v1/demo/scenario", { as: "" });
+    expect(d.res.status).toBe(200);
+    expectContract("/v1/demo/scenario", "GET", d.res, d.body);
+    const verdicts = d.body.cases.map((x: { expected_verdict: string }) => x.expected_verdict);
+    expect(verdicts.slice(0, 3)).toEqual([
+      "INTERFERENCE_VICTIM_JAMMING",
+      "SELF_SPOOFING_SUSPECTED",
+      "DARK_ACTIVITY_SUSPECTED",
+    ]);
+    for (const x of d.body.cases.slice(0, 3)) {
+      expect(x.illustrative).toBe(true);
+      expect(x.vessel.illustrative).toBe(true);
+    }
+    const listed = d.body.cases.find(
+      (x: { vessel: { sanctioned: boolean } }) => x.vessel.sanctioned,
+    );
+    expect(listed.vessel.current_identity.name).toBe("GELIOS"); // listed: real identity shown
+    const unlisted = d.body.cases.find(
+      (x: { illustrative: boolean; vessel: { sanctioned: boolean } }) =>
+        !x.illustrative && !x.vessel.sanctioned,
+    );
+    expect(unlisted.vessel.current_identity.name).toMatch(/^Unlisted vessel [0-9A-Z]{4}$/);
+    expect(unlisted.vessel.current_identity.mmsi).toBeNull();
+    expect(unlisted.vessel.current_identity.imo).toBeNull();
+    // every demo assessment is public, contract-valid and its verdict matches the scenario
+    for (const x of d.body.cases) {
+      const a = await call(`/v1/demo/assessments/${x.assessment_id}`, { as: "" });
+      expectContract("/v1/demo/assessments/{assessmentId}", "GET", a.res, a.body);
+      expect(a.body.verdict.class).toBe(x.expected_verdict);
+      if (x.illustrative)
+        expect(a.body.evidence.every((e: { illustrative: boolean }) => e.illustrative)).toBe(true);
+    }
+  });
+
+  test("demo endpoint never serves assessments outside the scenario", async () => {
+    const list = await call("/v1/assessments?limit=50");
+    const d = await call("/v1/demo/scenario", { as: "" });
+    const inScenario = new Set(d.body.cases.map((x: { assessment_id: string }) => x.assessment_id));
+    const other = list.body.data.find((a: { id: string }) => !inScenario.has(a.id));
+    expect(other).toBeDefined();
+    const r = await call(`/v1/demo/assessments/${other.id}`, { as: "" });
+    expect(r.res.status).toBe(404);
+  });
+
+  test("masked callers: unlisted names hidden, and unlisted vessels cannot be looked up by identifier", async () => {
+    const masked = await mkKey(["read", "mask_unlisted"]);
+    const real = await call("/v1/vessels?mmsi=636024998"); // internal key: real identity
+    expect(real.body.data[0].current_identity.name).toBe("CORE AXIS");
+    const search = await call("/v1/vessels?mmsi=636024998", { as: masked });
+    expect(search.body.data).toHaveLength(0);
+    const byName = await call("/v1/vessels?q=CORE", { as: masked });
+    expect(byName.body.data).toHaveLength(0);
+    const detail = await call(`/v1/vessels/${real.body.data[0].id}`, { as: masked });
+    expectContract("/v1/vessels/{vesselId}", "GET", detail.res, detail.body);
+    expect(detail.body.current_identity.name).toMatch(/^Unlisted vessel /);
+    expect(detail.body.identities.every((i: { mmsi: string | null }) => i.mmsi === null)).toBe(
+      true,
+    );
+    const listed = await call("/v1/vessels?imo=9308950", { as: masked });
+    expect(listed.body.data[0].current_identity.name).toBe("GELIOS");
+    const sc = await call("/v1/scenes", { as: masked });
+    const det = await call(`/v1/scenes/${sc.body.data[0].id}/detections?class=matched`, {
+      as: masked,
+    });
+    const mmsis = det.body.features
+      .map((f: { properties: { mmsi: string | null } }) => f.properties.mmsi)
+      .filter(Boolean);
+    expect(mmsis.every((m: string) => m === "273124520" || m.startsWith("8000000"))).toBe(true); // only listed or illustrative
+  });
+
+  test("illustrative interference cells only on request, labelled", async () => {
+    const q =
+      "/v1/interference/cells?bbox=14.2,55.2,15.0,55.5&from=2026-11-26T12:00:00Z&to=2026-11-26T13:00:00Z";
+    const real = await call(q);
+    expect(
+      real.body.features.some(
+        (f: { properties: { illustrative?: boolean } }) => f.properties.illustrative,
+      ),
+    ).toBe(false);
+    const demo = await call(`${q}&include_illustrative=true`);
+    expectContract("/v1/interference/cells", "GET", demo.res, demo.body);
+    const ill = demo.body.features.filter(
+      (f: { properties: { illustrative?: boolean } }) => f.properties.illustrative,
+    );
+    expect(ill.length).toBeGreaterThan(0);
+    expect(
+      ill.every((f: { properties: { state: string } }) => f.properties.state === "jammed"),
+    ).toBe(true);
   });
 
   test("not-yet-built operations answer 501 problem documents, unknown paths 404", async () => {

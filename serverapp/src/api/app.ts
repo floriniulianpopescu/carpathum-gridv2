@@ -12,6 +12,7 @@ import { ApiProblem, notImplemented, problemBody } from "./problem";
 import { rateLimit } from "./ratelimit";
 import { assessmentRoutes } from "./routes/assessments";
 import { coreRoutes } from "./routes/core";
+import { demoRoutes } from "./routes/demo";
 import { imageryRoutes } from "./routes/imagery";
 import { vesselRoutes } from "./routes/vessels";
 
@@ -38,7 +39,6 @@ const PENDING: [string, RegExp, string][] = [
   ["GET", /^\/v1\/signing-keys$/, "Signing keys"],
   ["GET", /^\/v1\/evidence\/[^/]+\/crop$/, "Evidence crops"],
   ["GET", /^\/v1\/tiles\//, "Tiles"],
-  ["GET", /^\/v1\/demo\//, "Public demo endpoints"],
   ["GET", /^\/v1\/webhook-endpoints$/, "Webhooks"],
   ["POST", /^\/v1\/webhook-endpoints$/, "Webhooks"],
   ["DELETE", /^\/v1\/webhook-endpoints\//, "Webhooks"],
@@ -82,6 +82,7 @@ export function createApp(d: Deps) {
   app.route("/", vesselRoutes(d));
   app.route("/", imageryRoutes(d));
   app.route("/", assessmentRoutes(d));
+  app.route("/", demoRoutes(d));
 
   app.notFound((c) =>
     c.json(

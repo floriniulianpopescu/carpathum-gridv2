@@ -54,6 +54,32 @@ Every endpoint in `openapi.yaml` carries `x-stage: hackathon | roadmap`. Roadmap
   - The Bornholm strip in the 16:00 UTC window has 2 clean cells, 108 `unknown` cells, and none degraded or jammed.
   - So the **jamming-victim case is illustrative**: our own data shows no interference in the AOI at the pass time.
 
+**Demo scenario as built (`scripts/seed-demo.ts`, `GET /v1/demo/scenario`):**
+
+| # | Case | Data | Verdict (engine) |
+|---|---|---|---|
+| 0 | Jamming victim: AIS lost 40 min with 2 nearby ships inside an interference zone (Bornholmsgat, outside the image) | **Illustrative** ships A, N1, N2 + illustrative jammed cells; the continuous reception is shown by **12 real** vessels | `INTERFERENCE_VICTIM_JAMMING`, medium |
+| 1 | AIS reports the ship at anchor 17 km offshore; the radar shows empty sea | **Illustrative** ship B, inside the real image | `SELF_SPOOFING_SUSPECTED`, high |
+| 2 | Radar target without AIS 600 m from a slow (1.2 kn) tanker | **Illustrative** tanker C with its own constructed radar return, next to the **real** unexplained 63 m radar target | `DARK_ACTIVITY_SUSPECTED`, high |
+| 3 | Sanctioned tanker (UK, EU): position confirmed by radar; compliance flags | **Real** (GELIOS / listed as SEASONS I) | `CLEAN`, high + R22/R12/R13 flags |
+| 4 | Ordinary traffic: AIS confirmed by radar | **Real**, unlisted, name masked | `CLEAN` |
+
+- **The seed fails if any verdict differs from the expected one.** Cases are never relabelled to fit.
+
+**Isolation guarantees, each verified:**
+- Illustrative data uses source `src_illustrative` (`demo_only`), MMSIs `8000000xx` (MID 800 is not a ship MID) and no IMO numbers.
+- It's used **only when an illustrative vessel is assessed**: real assessments never see illustrative AIS neighbours or cells.
+- Reception for real radar targets is judged on real sources only.
+- Illustrative cells use ruleset version `illustrative` and are excluded from the latest-version lookup.
+- Nothing illustrative is attached to a real named vessel.
+- **Verified:** after seeding, 0 of 38 real match rows changed, and re-assessing all 29 real vessels gives the identical tally (24 `CLEAN`, 4 P0, 1 P5b).
+
+**Masking (decision 2026-11-29).** Vessels not on any sanctions list (and not illustrative) appear under a stable pseudonym ("Unlisted vessel XXXX"), with IMO, MMSI and call sign hidden. This applies:
+- in the public demo endpoints
+- for API keys with the `mask_unlisted` scope (demo-laptop keys)
+
+Masked callers cannot look up unlisted vessels by name, IMO or MMSI, because the match itself would reveal the pseudonym's identity. Listed vessels keep their identity (official public lists).
+
 ---
 
 ## 2. Architecture (Q3, Q4, Q17)

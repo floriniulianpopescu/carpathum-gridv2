@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Carpathum Grid API
-  version: 1.0.0-preview.3
+  version: 1.0.0-preview.4
   summary: Maritime risk intelligence — interference victims vs deliberate position hiding.
   description: |
     Every verdict is backed by evidence items, a stated confidence and per-component
@@ -251,6 +251,10 @@ paths:
           schema: { type: array, items: { $ref: '#/components/schemas/CellState' } }
           style: form
           explode: false
+        - name: include_illustrative
+          in: query
+          description: Also return the constructed cells of the illustrative demo scenario (labelled per feature). Added in 1.0.0-preview.4.
+          schema: { type: boolean, default: false }
       responses:
         '200':
           description: Cells as hexagon features
@@ -1292,6 +1296,7 @@ components:
                   aircraft_n: { type: integer }
                   degraded_n: { type: integer }
                   ratio: { type: [number, 'null'] }
+                  illustrative: { $ref: '#/components/schemas/Illustrative' }
 
     CellStats:
       type: object
