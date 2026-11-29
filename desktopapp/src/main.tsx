@@ -14,6 +14,7 @@ import { queryClient } from "./lib/api";
 import { isSignedIn, resume, signOut, subscribe } from "./lib/auth";
 import { AssessmentScreen } from "./screens/Assessment";
 import { Login } from "./screens/Login";
+import { Overview } from "./screens/Overview";
 import { Search } from "./screens/Search";
 import { Status } from "./screens/Status";
 import { VesselScreen } from "./screens/Vessel";
@@ -57,6 +58,9 @@ function Shell() {
         <Link to="/" {...link}>
           Vessels
         </Link>
+        <Link to="/map" {...link}>
+          Map
+        </Link>
         <Link to="/watchlists" {...link}>
           Watchlists
         </Link>
@@ -91,6 +95,7 @@ const watchlistsRoute = createRoute({
   path: "/watchlists",
   component: Watchlists,
 });
+const mapRoute = createRoute({ getParentRoute: () => root, path: "/map", component: Overview });
 const statusRoute = createRoute({ getParentRoute: () => root, path: "/status", component: Status });
 const vesselRoute = createRoute({
   getParentRoute: () => root,
@@ -111,6 +116,7 @@ function AssessmentPage() {
 const router = createRouter({
   routeTree: root.addChildren([
     searchRoute,
+    mapRoute,
     watchlistsRoute,
     statusRoute,
     vesselRoute,

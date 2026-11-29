@@ -136,6 +136,27 @@ describe.skipIf(!HAS_DB)("API contract", () => {
     expectContract("/v1/vessels", "GET", bad.res, bad.body);
   });
 
+  test("area search with `to`: every last_position is before `to` (map as of one moment)", async () => {
+    const to = "2026-11-26T16:36:00Z";
+    const r = await call(
+      `/v1/vessels?bbox=14.7,54.3,16.5,56.2&from=2026-11-26T11:00:00Z&to=${to}&limit=500`,
+    );
+    expectContract("/v1/vessels", "GET", r.res, r.body);
+    const withPos = r.body.data.filter((v: { last_position: unknown }) => v.last_position);
+    expect(withPos.length).toBeGreaterThan(10);
+    for (const v of withPos) expect(Date.parse(v.last_position.time)).toBeLessThan(Date.parse(to));
+    // Without `to`, at least one of the same vessels has a later position on record.
+    const ids = new Set(withPos.map((v: { id: string }) => v.id));
+    const all = await call(
+      `/v1/vessels?bbox=14.7,54.3,16.5,56.2&from=2026-11-26T11:00:00Z&limit=500`,
+    );
+    const later = all.body.data.filter(
+      (v: { id: string; last_position: { time: string } | null }) =>
+        ids.has(v.id) && v.last_position && Date.parse(v.last_position.time) >= Date.parse(to),
+    );
+    expect(later.length).toBeGreaterThan(0);
+  });
+
   test("track: internal scope gets positions; others get redacted segments (DMA licence)", async () => {
     const s = await call("/v1/vessels?imo=9308950");
     const id = s.body.data[0].id;

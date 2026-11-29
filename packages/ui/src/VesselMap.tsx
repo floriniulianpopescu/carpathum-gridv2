@@ -5,7 +5,11 @@
  */
 
 import type {} from "geojson";
+import { useEffect, useRef } from "react";
+import land from "./assets/land.json";
+import { matchLabel } from "./labels";
 import {
+  token as css,
   type GeoJSONSource,
   type LngLatBoundsLike,
   type MapLayerMouseEvent,
@@ -14,18 +18,10 @@ import {
   NavigationControl,
   Popup,
   ScaleControl,
-  setWorkerUrl,
-} from "maplibre-gl";
-// MapLibre 6 ships its worker as a separate ES module that bundlers do not emit on their own:
-// let Vite bundle it (with the shared chunk it imports) and tell MapLibre where it is.
-import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-import { useEffect, useRef } from "react";
-import land from "./assets/land.json";
-import { matchLabel } from "./labels";
+} from "./maplibre";
 
 type FC = GeoJSON.FeatureCollection;
 const EMPTY: FC = { type: "FeatureCollection", features: [] };
-setWorkerUrl(workerUrl);
 
 export interface VesselMapProps {
   track?: FC | null;
@@ -36,11 +32,6 @@ export interface VesselMapProps {
   bounds?: [number, number, number, number];
   className?: string;
 }
-
-const css = (name: string, fallback: string) => {
-  if (typeof document === "undefined") return fallback;
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
-};
 
 function dataBounds(
   fcs: (FC | null | undefined)[],

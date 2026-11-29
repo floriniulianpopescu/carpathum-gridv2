@@ -119,6 +119,11 @@ desktopapp/
   - assessment viewer: shared `AssessmentView`, authenticated crops, evidence map
   - billable "Create report" with a confirmation, "Save signed PDF" (the server's exact bytes) and signature verification
   - watchlists, status and server settings
+  - **overview map** (added 2026-11-29 after the demo run-through):
+    - shows every vessel in the demo area, coloured by its latest verdict, with sanctioned and illustrative vessels ringed
+    - adds the radar detections of the pass (shown only within ±15 min of it), interference cells for the selected hour (constructed cells outlined in magenta) and the scene outline
+    - a time slider runs over the scenario window; each ship is at its last position before the selected time, faded when that position is older than 15 min
+    - one request per step, via `GET /v1/vessels?bbox&from&to` (contract 1.0.0-preview.6: `last_position` is as of `to`)
 - **Shared packages:** `@carpathum/api-client` (typed from the contract, one refresh on 401), `@carpathum/ui` (verdict, evidence, report viewer, map) and `@carpathum/tokens`.
 - **Server change:** CORS with an explicit allowlist (`CORS_ORIGINS`).
 - **CI:** `.github/workflows/desktop.yml` (checks on PR; Linux and Windows bundles on tag `desktop-v*`).

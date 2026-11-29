@@ -20,7 +20,17 @@ const VESSEL_ID = /^vsl_[0-9A-HJKMNP-TV-Z]{26}$/;
 const WL_ID = /^wl_[0-9A-HJKMNP-TV-Z]{26}$/;
 const MAX_TRACK_WINDOW_MS = 7 * 86_400_000;
 
-export async function vesselSummaries(sql: SQL, ids: string[], orgId: string, masked: boolean) {
+/**
+ * `asOf`: when set, `last_position` is the last position strictly before that time (the list
+ * endpoint passes its `to`, so a map can show every ship at one moment, e.g. a radar pass).
+ */
+export async function vesselSummaries(
+  sql: SQL,
+  ids: string[],
+  orgId: string,
+  masked: boolean,
+  asOf: Date | null = null,
+) {
   if (!ids.length) return [];
   const idents = await sql`
     SELECT DISTINCT ON (vessel_id) vessel_id, imo, mmsi, name, callsign, flag, ship_type, length_m, beam_m, valid_from, valid_to, source_id
@@ -29,7 +39,9 @@ export async function vesselSummaries(sql: SQL, ids: string[], orgId: string, ma
   const lastPos = await sql`
     SELECT DISTINCT ON (i.vessel_id) i.vessel_id, p.time, p.lon, p.lat
     FROM vessel_identities i JOIN LATERAL (
-      SELECT time, lon, lat FROM ais_positions WHERE mmsi = i.mmsi::int ORDER BY time DESC LIMIT 1) p ON true
+      SELECT time, lon, lat FROM ais_positions WHERE mmsi = i.mmsi::int
+        AND (${asOf}::timestamptz IS NULL OR time < ${asOf})
+      ORDER BY time DESC LIMIT 1) p ON true
     WHERE i.vessel_id = ANY(${ids}::text[]) ORDER BY i.vessel_id, p.time DESC`;
   const sanctioned = await sql`
     WITH latest AS (SELECT DISTINCT ON (list_id) id FROM sanctions_list_versions ORDER BY list_id, id DESC)
@@ -72,8 +84,8 @@ export function vesselRoutes(d: Deps) {
   const app = new Hono<AppEnv>();
   const { sql } = d;
 
-  const summaries = (ids: string[], orgId: string, masked = false) =>
-    vesselSummaries(sql, ids, orgId, masked);
+  const summaries = (ids: string[], orgId: string, masked = false, asOf: Date | null = null) =>
+    vesselSummaries(sql, ids, orgId, masked, asOf);
 
   app.get("/v1/vessels", async (c) => {
     const q = c.req.query();
@@ -102,7 +114,7 @@ export function vesselRoutes(d: Deps) {
       ORDER BY v.id LIMIT ${limit + 1}`;
     const ids = rows.slice(0, limit).map((r: { id: string }) => r.id);
     return c.json({
-      data: await summaries(ids, c.get("principal").orgId, isMasked(c.get("principal"))),
+      data: await summaries(ids, c.get("principal").orgId, isMasked(c.get("principal")), to),
       next_cursor: rows.length > limit ? encodeCursor(ids[ids.length - 1] as string) : null,
     });
   });
