@@ -335,6 +335,89 @@ describe.skipIf(!HAS_DB)("API contract", () => {
     ).toBe(true);
   });
 
+  test("signed reports: create, fetch in 3 formats, verify, detect tampering", async () => {
+    const d = await call("/v1/demo/scenario", { as: "" });
+    const dark = d.body.cases.find(
+      (x: { expected_verdict: string }) => x.expected_verdict === "DARK_ACTIVITY_SUSPECTED",
+    );
+    const r = await call(`/v1/assessments/${dark.assessment_id}/report`, { method: "POST" });
+    expect([200, 201]).toContain(r.res.status);
+    expectContract("/v1/assessments/{assessmentId}/report", "POST", r.res, r.body);
+    const again = await call(`/v1/assessments/${dark.assessment_id}/report`, { method: "POST" });
+    expect(again.res.status).toBe(200);
+    expect(again.body.id).toBe(r.body.id);
+    const json = await call(`/v1/reports/${r.body.id}?format=json`);
+    expectContract("/v1/reports/{reportId}", "GET", json.res, json.body);
+    expect(json.body.assessment.illustrative).toBe(true);
+    const html = await app.request(`/v1/reports/${r.body.id}?format=html`, {
+      headers: { authorization: `Bearer ${key}` },
+    });
+    expect(await html.text()).toContain("ILLUSTRATIVE SCENARIO");
+    const pdfRes = await app.request(`/v1/reports/${r.body.id}`, {
+      headers: { authorization: `Bearer ${key}`, accept: "application/pdf" },
+    });
+    const pdf = new Uint8Array(await pdfRes.arrayBuffer());
+    expect(new TextDecoder().decode(pdf.slice(0, 5))).toBe("%PDF-");
+    const v = await call(`/v1/reports/${r.body.id}/verify`, { as: "" });
+    expectContract("/v1/reports/{reportId}/verify", "GET", v.res, v.body);
+    expect(v.body.valid).toBe(true);
+    const post = (body: string | Uint8Array, ct: string) =>
+      call("/v1/reports/verify", { as: "", method: "POST", body, headers: { "content-type": ct } });
+    const reformatted = await post(JSON.stringify(json.body, null, 2), "application/json");
+    expectContract("/v1/reports/verify", "POST", reformatted.res, reformatted.body);
+    expect(reformatted.body.valid).toBe(true);
+    const tampered = structuredClone(json.body);
+    tampered.assessment.verdict.summary += " (edited)";
+    expect((await post(JSON.stringify(tampered), "application/json")).body.valid).toBe(false);
+    expect((await post(pdf, "application/pdf")).body.valid).toBe(true);
+    const flipped = pdf.slice();
+    flipped[flipped.length - 20] = (flipped[flipped.length - 20] ?? 0) ^ 1;
+    expect((await post(flipped, "application/pdf")).body.valid).toBe(false);
+    const keys = await call("/v1/signing-keys", { as: "" });
+    expectContract("/v1/signing-keys", "GET", keys.res, keys.body);
+    expect(keys.body.keys.map((k: { kid: string }) => k.kid)).toContain(r.body.key_id);
+  }, 120_000);
+
+  test("evidence crops: PNG for real imagery, 404 with reason for a constructed radar return", async () => {
+    const d = await call("/v1/demo/scenario", { as: "" });
+    const dark = d.body.cases.find(
+      (x: { expected_verdict: string }) => x.expected_verdict === "DARK_ACTIVITY_SUSPECTED",
+    );
+    const a = await call(`/v1/assessments/${dark.assessment_id}`);
+    const r01 = a.body.evidence.find((e: { rule_id: string }) => e.rule_id === "R01");
+    const r08 = a.body.evidence.find((e: { rule_id: string }) => e.rule_id === "R08");
+    const png = await app.request(`/v1/evidence/${r01.id}/crop`, {
+      headers: { authorization: `Bearer ${key}` },
+    });
+    expect(png.status).toBe(200);
+    expect(png.headers.get("content-type")).toBe("image/png");
+    const none = await call(`/v1/evidence/${r08.id}/crop`);
+    expect(none.res.status).toBe(404);
+    expect(none.body.detail).toContain("constructed");
+    // R01 v2: a 63 m radar target does not rule out a tug or pilot boat.
+    expect(r01.innocent_explanations.find((x: { id: string }) => x.id === "tug_pilot").status).toBe(
+      "not_ruled_out",
+    );
+  }, 120_000);
+
+  test("reports for masked callers carry the pseudonym", async () => {
+    const masked = await mkKey(["read", "assess", "mask_unlisted"]);
+    const d = await call("/v1/demo/scenario", { as: "" });
+    const unlisted = d.body.cases.find(
+      (x: { illustrative: boolean; vessel: { sanctioned: boolean } }) =>
+        !x.illustrative && !x.vessel.sanctioned,
+    );
+    const r = await call(`/v1/assessments/${unlisted.assessment_id}/report`, {
+      method: "POST",
+      as: masked,
+    });
+    const json = await call(`/v1/reports/${r.body.id}?format=json`, { as: masked });
+    expect(json.body.vessel.current_identity.name).toMatch(/^Unlisted vessel /);
+    expect(json.body.vessel.identities.every((i: { mmsi: string | null }) => i.mmsi === null)).toBe(
+      true,
+    );
+  }, 120_000);
+
   test("not-yet-built operations answer 501 problem documents, unknown paths 404", async () => {
     const r = await call("/v1/anomalies");
     expect(r.res.status).toBe(501);

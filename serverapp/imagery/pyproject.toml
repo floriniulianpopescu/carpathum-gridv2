@@ -9,6 +9,7 @@ dependencies = [
   "rasterio>=1.4",
   "psycopg[binary]>=3.2",
   "shapely>=2.0",
+  "pillow>=11",
 ]
 
 [dependency-groups]

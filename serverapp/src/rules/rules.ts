@@ -48,8 +48,9 @@ const m = (
  *   R04 v4 / R21 v2: continuous reception; small/leisure craft and near-shore silences excluded
  *   R04 v5 / R21 v3: steady own reception required before/after the silence
  *   R12 v2: one finding per distinct listed name across lists; R22 v2: EU "applying from" label
+ *   R01 v2: tug/pilot boat ruled out only for radar length >= 120 m (O13 length spread)
  */
-const VERSIONS: Record<string, string> = { R04: "5", R21: "3", R12: "2", R22: "2" };
+const VERSIONS: Record<string, string> = { R04: "5", R21: "3", R12: "2", R22: "2", R01: "2" };
 
 export const CATALOGUE: RuleManifest[] = [
   m(
@@ -882,9 +883,12 @@ function imageryRules(ctx: AssessmentContext, ev: Evidence[], lim: Limitation[])
           ie(
             "tug_pilot",
             "Tug or pilot boat alongside",
-            d.lengthM !== null && d.lengthM > 60 ? "ruled_out" : "not_ruled_out",
+            // CFAR length can read up to ~1.5× true length (O13): only ≥ 120 m radar (≥ ~80 m true) rules out a tug/pilot boat.
+            d.lengthM !== null && d.lengthM >= darkSts.tugRuledOutRadarLengthM
+              ? "ruled_out"
+              : "not_ruled_out",
             d.lengthM !== null
-              ? `Radar length of the second target: ${Math.round(d.lengthM)} m.`
+              ? `Radar length of the second target: ${Math.round(d.lengthM)} m${d.lengthM >= darkSts.tugRuledOutRadarLengthM ? "" : `; radar length can overstate true length by up to ~1.5×, so a tug or pilot boat is not excluded below ${darkSts.tugRuledOutRadarLengthM} m`}.`
               : "Second target length unknown.",
           ),
           ie(
@@ -1080,3 +1084,20 @@ export function evaluate(ctx: AssessmentContext): {
 }
 
 export type { AisFix };
+
+/** Evidence titles follow the variant (template), not just the rule: an exculpatory R08 must not be titled "AIS here, radar nobody". */
+export const TEMPLATE_TITLES: Record<string, string> = {
+  "R04.gap_good_reception": "AIS gap where reception is good",
+  "R04.silent_until_window_end": "AIS silent while reception is good",
+  "R04.gap_shared_interference": "AIS loss shared with nearby vessels in an interference zone",
+  "R21.gap_alone_in_interference": "AIS loss inside an interference zone, neighbours unaffected",
+  "R05.lone_jump": "Lone position jump",
+  "R06.shared_jump": "Position jump shared with unrelated vessels",
+  "R08.no_radar_target": "AIS position, no radar target",
+  "R08.radar_confirms": "Radar confirms the AIS position",
+  "R01.dark_target_alongside": "Radar target without AIS alongside",
+  "R22.listed_and_active": "Listed vessel active after designation",
+  "R12.name_differs_from_listing": "Broadcast name differs from the listed name",
+  "R13.mid_differs_from_list_flag": "MMSI country differs from the listed flag",
+  "R16.slow_encounter_listed": "Slow encounter with a listed vessel",
+};

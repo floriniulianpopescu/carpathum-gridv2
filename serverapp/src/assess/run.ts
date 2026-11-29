@@ -5,11 +5,12 @@
 import { createHash } from "node:crypto";
 import type { SQL } from "bun";
 import { audit } from "../lib/audit";
+import { canonical } from "../lib/canonical";
 import { newId } from "../lib/ids";
 import { decide, POLICY_VERSION } from "../policy/v1";
 import { LIST_LABEL, listSource } from "../ref/lists";
 import { MID_TABLE_VERSION } from "../ref/mid";
-import { CATALOGUE, evaluate } from "../rules/rules";
+import { CATALOGUE, evaluate, TEMPLATE_TITLES } from "../rules/rules";
 import { RULESET_VERSION } from "../rules/ruleset";
 import { render, summary, WORDING_VERSION } from "../wording/en";
 import { buildContext } from "./context-db";
@@ -17,27 +18,15 @@ import { buildContext } from "./context-db";
 const MIN_WINDOW_MS = 3_600_000;
 /**
  * Version of the runner's own logic (coverage, limitations it adds, error-rate block). Part of the
- * manifest hash, like rule versions. 1.1: stale sanctions-list limitation. 1.2: coverage data_as_of as date-time.
+ * manifest hash, like rule versions. 1.1: stale sanctions-list limitation. 1.2: coverage data_as_of as date-time. 1.3: evidence titles per template.
  */
-export const RUNNER_VERSION = "1.2";
+export const RUNNER_VERSION = "1.3";
 const MAX_WINDOW_MS = 90 * 86_400_000;
 /** A sanctions list version older than this at the end of the window is reported as stale. */
 const STALE_LIST_MS = 60 * 86_400_000;
 
 export class AssessmentInputError extends Error {}
 
-function canonical(x: unknown): string {
-  // RFC 8785-style for our data: sorted keys, no whitespace.
-  if (Array.isArray(x)) return `[${x.map(canonical).join(",")}]`;
-  if (x && typeof x === "object") {
-    return `{${Object.keys(x as object)
-      .sort()
-      .filter((k) => (x as Record<string, unknown>)[k] !== undefined)
-      .map((k) => `${JSON.stringify(k)}:${canonical((x as Record<string, unknown>)[k])}`)
-      .join(",")}}`;
-  }
-  return JSON.stringify(x);
-}
 export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
 function gitSha(): string {
@@ -221,7 +210,8 @@ export async function createAssessment(
     for (let i = 0; i < evidence.length; i++) {
       const e = evidence[i];
       if (!e) continue;
-      const title = CATALOGUE.find((r) => r.id === e.ruleId)?.title ?? e.ruleId;
+      const title =
+        TEMPLATE_TITLES[e.template] ?? CATALOGUE.find((r) => r.id === e.ruleId)?.title ?? e.ruleId;
       await tx`
         INSERT INTO evidence_items (id, assessment_id, ordinal, rule_id, rule_version, template, title, polarity, strength, compliance,
                                     time_from, time_to, geometry, text, params, innocent_explanations, neighbour_test, sources, scene_id,

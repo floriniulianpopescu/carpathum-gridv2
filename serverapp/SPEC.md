@@ -390,6 +390,32 @@ Each refinement below came from running the engine on all 29 vessels in the scen
 
 ---
 
+### 8.1 Reports as implemented
+- **Endpoints:**
+  - `POST /v1/assessments/{id}/report` returns `201`, or `200` for an existing report of the same assessment, organisation and masking. It writes a billable `report.created` usage event.
+  - `GET /v1/reports/{id}` serves `json` (the exact signed canonical bytes), `html` or `pdf`.
+  - `GET /v1/reports/{id}/verify` and `POST /v1/reports/verify` (JSON or PDF body) are **public**. A JSON body is re-canonicalised, so formatting doesn't matter but content does.
+  - `GET /v1/signing-keys` serves the JWKS.
+  - `GET /v1/evidence/{id}/crop` serves PNG crops.
+- **Signature:** Ed25519 over `"<json_sha256>.<pdf_sha256>"`.
+  - The private key is in the env (`scripts/gen-signing-key.ts` writes it to `.env` and never prints it).
+  - The public key is in `signing_keys`; first key `cg-3edad0d130050f5e`.
+  - Stored reports are append-only.
+- **Rendering:**
+  - One self-contained HTML template (inline CSS, crops as data URIs, inline SVG map with Natural Earth coastline), printed to PDF by **Chrome for Testing `chrome-headless-shell` 157.0.8103.78** (`CHROME_PATH`).
+  - The renderer version, binary SHA-256 and template version are stored per report.
+  - Chrome for Testing publishes no checksums, so the binary hash is recorded instead.
+- **Crops:**
+  - Rendered by the Python imagery tool from the local sigma0 tiles, with a fixed −25…+5 dB stretch.
+  - Each crop marks real radar targets, and the vessel's AIS position at image time corrected for azimuth shift.
+  - Evidence that rests on a **constructed (illustrative) radar return gets no crop**, because real imagery cannot show it. The report says so.
+- **Licence:** the AIS track is drawn only for `internal` callers (O19). The report says when it's withheld.
+- **Masking:** reports created by masked callers carry the pseudonym.
+- **Found while reviewing the first rendered reports, both fixed:**
+  - **R01 v2:** "tug or pilot boat alongside" is ruled out only when the radar length is ≥ 120 m. CFAR length reads up to ~1.47× true length (O13), so the old 60 m threshold over-claimed on the real 63 m target.
+  - **Titles:** evidence titles follow the variant (runner 1.3). An exculpatory R08 had been titled "AIS here, radar nobody".
+- **Tests:** create, fetch in three formats, verify, tampered JSON and flipped-bit PDF rejected, JWKS, crops, masked reports.
+
 ## 9. Auth, tenancy, limits, alerts (Q21–Q24)
 
 - **Machine clients.** `Authorization: Bearer cg_live_…` API keys, stored as an argon2id hash with a prefix and scopes.

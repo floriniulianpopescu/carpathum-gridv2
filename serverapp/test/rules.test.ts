@@ -345,9 +345,18 @@ describe("imagery and compliance rules", () => {
         illustrative: false,
       },
     ];
-    expect(rules(evaluate(ctx({ track: slow, darkDetections: dark })).evidence)).toEqual([
-      "R01:incriminating",
-    ]);
+    const r01 = evaluate(ctx({ track: slow, darkDetections: dark })).evidence;
+    expect(rules(r01)).toEqual(["R01:incriminating"]);
+    // 180 m radar target: a tug/pilot boat is ruled out; 63 m could be a ~43 m tug (O13 spread).
+    expect(r01[0]?.innocentExplanations.find((x) => x.id === "tug_pilot")?.status).toBe(
+      "ruled_out",
+    );
+    const small = evaluate(
+      ctx({ track: slow, darkDetections: [{ ...(dark[0] as (typeof dark)[0]), lengthM: 63 }] }),
+    ).evidence;
+    expect(small[0]?.innocentExplanations.find((x) => x.id === "tug_pilot")?.status).toBe(
+      "not_ruled_out",
+    );
     const fast = trackFrom(15.5, 55.2, 180, null, 90, 12);
     const nearFast = destination(fast[30] as AisFix, 0, 300);
     expect(
