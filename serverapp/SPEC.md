@@ -173,11 +173,16 @@ Raw observation tables are **append-only** (Q16). The application DB role has no
 
 ## 5. Analysis pipeline
 
-1. **Detection (Python).**
-   - Skylight vessel detector on the Sentinel-1 VV/VH AOI crop gives position, length, heading and confidence.
-   - CFAR runs independently as an explainable cross-check. Each detection records its agreement with the other detector (`cfar_agrees`).
-   - Acquisition time is taken per detection from the product's azimuth time, not the scene start time.
-   - Weights are pinned by SHA-256, which goes into the manifest.
+1. **Detection (Python).** Implemented as `imagery/src/carpathum_imagery/`.
+   - **CFAR** (`cfar@2`): two-parameter CFAR in dB on VV sigma0.
+     - Windows: guard 31 px, background 91 px; threshold k = 5, floor −12 dB.
+     - Target pixels within 5 px are grouped into one detection (v2 fixes split ships).
+   - **Land mask:** Natural Earth 10 m land + minor islands with a 500 m buffer. It's a coarse coastline, which is a stated limitation.
+   - **Per detection:** position, length along the principal axis, and axis orientation. The axis is 180° ambiguous, so `heading_deg` stays NULL. Peak, contrast and z-score are stored as evidence.
+   - **Acquisition time:** interpolated along track between the footprint's start and end edges (`scenetime.py`).
+   - **Provenance:** every run is recorded in `detection_runs` (params, land-mask file hashes, tile-manifest hash).
+   - **Crops** for reports are cut from the local sigma0 tiles, not from the Process API: no PU, same pixels as the detection.
+   - **Skylight:** not used (O3).
 2. **Interpolation (Q36).**
    - Bracketing positions within ±10 min: great-circle interpolation.
    - Otherwise, dead-reckoning from SOG/COG for up to 30 min, with the uncertainty radius growing at `0.5 kn × Δt + 50 m`.
@@ -188,6 +193,8 @@ Raw observation tables are **append-only** (Q16). The application DB role has no
    - Length tolerance = ±30 % or ±20 m.
    - Classes: `matched` / `dark` (detection, no AIS) / `fake_position` (AIS, no detection) / `undetermined`.
    - `fake_position` is suppressed when the AIS length is under 30 m, the ship is within 1 km of shore or the image edge, or it is in a known shore-clutter mask.
+   - **Reception condition (found on the demo scene):** `dark` is only allowed where the AIS source has demonstrated reception at the image time. That means an H3 cell with ≥ N distinct vessels received in the window; the threshold lives in the ruleset. Elsewhere a radar target with no AIS is `undetermined` (reason `no_ais_reception`), never `dark`.
+     - On the demo scene, 9 of the 11 detections east of 16.0°E have no AIS. That's the DMA receiver fringe, not evidence of going dark.
 5. **Interference grid (Q20).**
    - Aircraft with `nic` under the threshold or `nac_p` under the threshold count as degraded. Thresholds are in the ruleset, and the default is NIC < 7.
    - Cell state per 1 h window: `jammed` when the ratio is ≥ 0.3 and n ≥ 5; `unknown` when n < 5.
@@ -398,13 +405,14 @@ There is no numeric probability until we have calibrated it. An uncalibrated `or
 |---|---|---|
 | O1 | adsb.lol is ODbL share-alike. Is exposing `interference_cells` via the API "public use of a derivative database", which would oblige us to publish the grid under ODbL? Reports and maps (produced works) likely need attribution only. | Legal check. Until then the cell endpoints are attributed and we assume ODbL may apply. |
 | O2 | aisstream.io licence unverified; Black Sea coverage unknown | Kept `demo_only`. Measure coverage once the recorder runs. |
-| O3 | Skylight weights licence (stated Apache-2.0) and CPU inference time on a laptop for an AOI crop | Verify the repo licence, then time one crop. Fall back to CFAR-only if it's too slow. |
+| O3 | Skylight weights licence and CPU inference time | **Resolved (2026-11-29): not usable today.** The repo is Apache-2.0 but archived (May 2024). It needs raw GRD `.SAFE` products with its own preprocessing plus earlier acquisitions of the same location (`vh/vv_overlap0–3` channels); we only have Process API sigma0. **The demo runs CFAR only** (`cfar@2`); detector error rates stay `not_yet_measured`. A second detector is roadmap. |
 | O4 | Does DMA archive coverage reach the chosen scene area? | **Resolved:** DMA ends at about 16.5°E (checked on 22 and 26 Nov with `scripts/check-dma-coverage.ts`). Scene chosen accordingly (§1.3). |
 | O5 | adsb.lol historical data for the scene date | **Resolved:** daily archives are published as GitHub releases (`adsblol/globe_history_2026`). The 2026-11-26 `prod` archive exists, about 2.8 GB in two parts. |
 | O6 | AIS downsampling after 7 days (§3) | **Decided:** accepted (full rate 7 days, then 1 per 30 s per vessel, anomaly positions kept at full rate). |
 | O7 | Timescale TSL vs pure OSS if we later move to managed Postgres | Revisit at VPS time. |
 | O8 | Postgres `h3` extension availability in the Timescale image | **Resolved:** `h3` and `h3_postgis` 4.2.3 are available in `timescale/timescaledb-ha:pg17`. |
 | O9 | IMO GISIS automated-lookup terms | Unverified, so not used. |
-| O10 | DMA timestamps assumed UTC; the DMA README doesn't state the zone | Verify against radar detections (a 1 h offset would displace moving ships by kilometres). |
+| O10 | DMA timestamps assumed UTC | **Resolved: UTC.** Of 47 CFAR detections, 23 have a DMA position within 500 m (±2 min) treating DMA times as UTC, against 0 with a −1 h shift and 2 with +1 h. Median nearest distance: 309 m vs 3.4 km. |
 | O11 | At H3 res 5 / 1 h most sea cells have fewer than 5 aircraft and come out `unknown` (Bornholm strip, 26 Nov 16:00 UTC: 108 of 110 cells) | Add a coarser rollup (res 4 and/or 6 h, plus daily) for the "jammed X % of days" statistic; keep res 5 / 1 h for per-voyage evidence. |
+| O12 | Detections with no AIS where DMA reception is shown (3 of 20 west of 16.0°E on the demo scene) could be non-AIS small craft or **fixed structures** (wind turbines, platforms, buoys) rather than dark vessels | Before any `dark` label: check them against a fixed-structure source (EMODnet / OSM offshore structures, licence to check) or persistence in a second scene. Until then, report them as "radar target, no AIS", not "dark vessel". |
 | R1 | **No live AIS recording** (user decision 2026-11-29). There is no own recorded history; the demo relies on DMA backfill only. The Black Sea (Constanța/Sulina) teaser has no live data: show it as a "next region" slide or drop it from the demo. | Revisit after the pitch; the recorder code is ready (`bun run recorder`). |

@@ -8,6 +8,7 @@ dependencies = [
   "scipy>=1.14",
   "rasterio>=1.4",
   "psycopg[binary]>=3.2",
+  "shapely>=2.0",
 ]
 
 [dependency-groups]
@@ -30,7 +31,7 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "N", "S", "RUF"]
-ignore = ["S101"]
+ignore = ["S101", "E501"]  # line length is owned by `ruff format`; long SQL strings stay readable
 
 [tool.pyright]
 include = ["src", "tests"]
