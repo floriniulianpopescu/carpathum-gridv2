@@ -1,11 +1,26 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Only what the UI uses: open the sign-in page in the browser, save a report PDF the user chose.",
-  "windows": ["main"],
+  "description": "Only what the UI uses: open the server's sign-in page in the browser, save a report PDF the user chose.",
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:default",
-    "opener:allow-open-url",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        {
+          "url": "http://127.0.0.1:*/oauth/authorize?*"
+        },
+        {
+          "url": "http://localhost:*/oauth/authorize?*"
+        },
+        {
+          "url": "https://*/oauth/authorize?*"
+        }
+      ]
+    },
     "dialog:allow-save",
     "fs:allow-write-file"
   ]
