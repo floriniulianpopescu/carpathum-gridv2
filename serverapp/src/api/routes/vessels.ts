@@ -1,10 +1,11 @@
 /** Vessels, tracks (licence-enforced) and watchlists. */
+import type { SQL } from "bun";
 import { Hono } from "hono";
 import { distanceM } from "../../geo/geodesy";
 import { newId } from "../../lib/ids";
 import { requireScope } from "../auth";
 import type { AppEnv, Deps } from "../env";
-import { identity, point, sanctionsHit } from "../present";
+import { identity, isMasked, maskIdentity, point, sanctionsHit } from "../present";
 import {
   bad,
   decodeCursor,
@@ -19,54 +20,60 @@ const VESSEL_ID = /^vsl_[0-9A-HJKMNP-TV-Z]{26}$/;
 const WL_ID = /^wl_[0-9A-HJKMNP-TV-Z]{26}$/;
 const MAX_TRACK_WINDOW_MS = 7 * 86_400_000;
 
+export async function vesselSummaries(sql: SQL, ids: string[], orgId: string, masked: boolean) {
+  if (!ids.length) return [];
+  const idents = await sql`
+    SELECT DISTINCT ON (vessel_id) vessel_id, imo, mmsi, name, callsign, flag, ship_type, length_m, beam_m, valid_from, valid_to, source_id
+    FROM vessel_identities WHERE vessel_id = ANY(${ids}::text[]) ORDER BY vessel_id, valid_from DESC`;
+  const vessels = await sql`SELECT id, illustrative FROM vessels WHERE id = ANY(${ids}::text[])`;
+  const lastPos = await sql`
+    SELECT DISTINCT ON (i.vessel_id) i.vessel_id, p.time, p.lon, p.lat
+    FROM vessel_identities i JOIN LATERAL (
+      SELECT time, lon, lat FROM ais_positions WHERE mmsi = i.mmsi::int ORDER BY time DESC LIMIT 1) p ON true
+    WHERE i.vessel_id = ANY(${ids}::text[]) ORDER BY i.vessel_id, p.time DESC`;
+  const sanctioned = await sql`
+    WITH latest AS (SELECT DISTINCT ON (list_id) id FROM sanctions_list_versions ORDER BY list_id, id DESC)
+    SELECT DISTINCT i.vessel_id FROM vessel_identities i
+    JOIN sanctions_vessels sv ON (sv.imo = i.imo OR sv.mmsi = i.mmsi) JOIN latest l ON l.id = sv.list_version
+    WHERE i.vessel_id = ANY(${ids}::text[])`;
+  const verdicts = await sql`
+    SELECT DISTINCT ON (vessel_id) vessel_id, verdict->>'class' AS c FROM assessments
+    WHERE org_id = ${orgId} AND status = 'done' AND vessel_id = ANY(${ids}::text[]) ORDER BY vessel_id, created_at DESC`;
+  const by = <T extends { vessel_id: string }>(rows: T[]) =>
+    new Map(rows.map((r) => [r.vessel_id, r]));
+  const iMap = by(idents);
+  const pMap = by(lastPos);
+  const sSet = new Set(sanctioned.map((r: { vessel_id: string }) => r.vessel_id));
+  const vMap = by(verdicts);
+  const ill = new Map(
+    vessels.map((v: { id: string; illustrative: boolean }) => [v.id, v.illustrative]),
+  );
+  return ids
+    .filter((id) => iMap.has(id))
+    .map((id) => {
+      const p = pMap.get(id) as { time: Date; lon: number; lat: number } | undefined;
+      return {
+        id,
+        current_identity:
+          masked && !sSet.has(id) && !ill.get(id)
+            ? maskIdentity(identity(iMap.get(id) as Record<string, unknown>), id)
+            : identity(iMap.get(id) as Record<string, unknown>),
+        sanctioned: sSet.has(id),
+        last_position: p
+          ? { time: new Date(p.time).toISOString(), geometry: point(p.lon, p.lat) }
+          : null,
+        latest_verdict: (vMap.get(id) as { c: string } | undefined)?.c ?? null,
+        illustrative: Boolean(ill.get(id)),
+      };
+    });
+}
+
 export function vesselRoutes(d: Deps) {
   const app = new Hono<AppEnv>();
   const { sql } = d;
 
-  async function summaries(ids: string[], orgId: string) {
-    if (!ids.length) return [];
-    const idents = await sql`
-      SELECT DISTINCT ON (vessel_id) vessel_id, imo, mmsi, name, callsign, flag, ship_type, length_m, beam_m, valid_from, valid_to, source_id
-      FROM vessel_identities WHERE vessel_id = ANY(${ids}::text[]) ORDER BY vessel_id, valid_from DESC`;
-    const vessels = await sql`SELECT id, illustrative FROM vessels WHERE id = ANY(${ids}::text[])`;
-    const lastPos = await sql`
-      SELECT DISTINCT ON (i.vessel_id) i.vessel_id, p.time, p.lon, p.lat
-      FROM vessel_identities i JOIN LATERAL (
-        SELECT time, lon, lat FROM ais_positions WHERE mmsi = i.mmsi::int ORDER BY time DESC LIMIT 1) p ON true
-      WHERE i.vessel_id = ANY(${ids}::text[]) ORDER BY i.vessel_id, p.time DESC`;
-    const sanctioned = await sql`
-      WITH latest AS (SELECT DISTINCT ON (list_id) id FROM sanctions_list_versions ORDER BY list_id, id DESC)
-      SELECT DISTINCT i.vessel_id FROM vessel_identities i
-      JOIN sanctions_vessels sv ON (sv.imo = i.imo OR sv.mmsi = i.mmsi) JOIN latest l ON l.id = sv.list_version
-      WHERE i.vessel_id = ANY(${ids}::text[])`;
-    const verdicts = await sql`
-      SELECT DISTINCT ON (vessel_id) vessel_id, verdict->>'class' AS c FROM assessments
-      WHERE org_id = ${orgId} AND status = 'done' AND vessel_id = ANY(${ids}::text[]) ORDER BY vessel_id, created_at DESC`;
-    const by = <T extends { vessel_id: string }>(rows: T[]) =>
-      new Map(rows.map((r) => [r.vessel_id, r]));
-    const iMap = by(idents);
-    const pMap = by(lastPos);
-    const sSet = new Set(sanctioned.map((r: { vessel_id: string }) => r.vessel_id));
-    const vMap = by(verdicts);
-    const ill = new Map(
-      vessels.map((v: { id: string; illustrative: boolean }) => [v.id, v.illustrative]),
-    );
-    return ids
-      .filter((id) => iMap.has(id))
-      .map((id) => {
-        const p = pMap.get(id) as { time: Date; lon: number; lat: number } | undefined;
-        return {
-          id,
-          current_identity: identity(iMap.get(id) as Record<string, unknown>),
-          sanctioned: sSet.has(id),
-          last_position: p
-            ? { time: new Date(p.time).toISOString(), geometry: point(p.lon, p.lat) }
-            : null,
-          latest_verdict: (vMap.get(id) as { c: string } | undefined)?.c ?? null,
-          illustrative: Boolean(ill.get(id)),
-        };
-      });
-  }
+  const summaries = (ids: string[], orgId: string, masked = false) =>
+    vesselSummaries(sql, ids, orgId, masked);
 
   app.get("/v1/vessels", async (c) => {
     const q = c.req.query();
@@ -84,6 +91,10 @@ export function vesselRoutes(d: Deps) {
         AND (${q.imo ?? null}::text IS NULL OR i.imo = ${q.imo ?? null})
         AND (${q.mmsi ?? null}::text IS NULL OR i.mmsi = ${q.mmsi ?? null})
         AND (${q.q ?? null}::text IS NULL OR lower(i.name) LIKE lower(${q.q ?? ""}) || '%')
+        -- Masked callers may not look up unlisted vessels by identifier: the match itself would
+        -- reveal who hides behind a pseudonym.
+        AND (NOT ${isMasked(c.get("principal")) && Boolean(q.imo || q.mmsi || q.q)} OR v.illustrative OR EXISTS (
+          SELECT 1 FROM sanctions_vessels sv WHERE sv.imo = i.imo OR sv.mmsi = i.mmsi))
         AND (${bbox === null} OR EXISTS (
           SELECT 1 FROM ais_positions p WHERE p.mmsi = i.mmsi::int
             AND p.geom && ST_MakeEnvelope(${bbox?.[0] ?? 0}, ${bbox?.[1] ?? 0}, ${bbox?.[2] ?? 0}, ${bbox?.[3] ?? 0}, 4326)
@@ -91,7 +102,7 @@ export function vesselRoutes(d: Deps) {
       ORDER BY v.id LIMIT ${limit + 1}`;
     const ids = rows.slice(0, limit).map((r: { id: string }) => r.id);
     return c.json({
-      data: await summaries(ids, c.get("principal").orgId),
+      data: await summaries(ids, c.get("principal").orgId, isMasked(c.get("principal"))),
       next_cursor: rows.length > limit ? encodeCursor(ids[ids.length - 1] as string) : null,
     });
   });
@@ -99,7 +110,8 @@ export function vesselRoutes(d: Deps) {
   app.get("/v1/vessels/:id", async (c) => {
     const id = c.req.param("id");
     if (!VESSEL_ID.test(id)) throw bad("invalid vessel id", "/vesselId");
-    const [s] = await summaries([id], c.get("principal").orgId);
+    const masked = isMasked(c.get("principal"));
+    const [s] = await summaries([id], c.get("principal").orgId, masked);
     if (!s) throw notFound(`vessel ${id}`);
     const identities =
       await sql`SELECT imo, mmsi, name, callsign, flag, ship_type, length_m, beam_m, valid_from, valid_to, source_id FROM vessel_identities WHERE vessel_id = ${id} ORDER BY valid_from`;
@@ -111,7 +123,9 @@ export function vesselRoutes(d: Deps) {
       WHERE i.vessel_id = ${id} ORDER BY l.list_id, sv.entry_ref`;
     return c.json({
       ...s,
-      identities: identities.map(identity),
+      identities: identities.map((r: Record<string, unknown>) =>
+        masked && !s.sanctioned && !s.illustrative ? maskIdentity(identity(r), id) : identity(r),
+      ),
       sanctions: hits.map(sanctionsHit),
       identity_limitations: [
         "Ownership and insurer registry not connected; rules R11 (registry part), R14 and R15 not evaluated.",
@@ -232,7 +246,7 @@ export function vesselRoutes(d: Deps) {
       id: w.id,
       name: w.name,
       created_at: new Date(w.created_at).toISOString(),
-      vessels: await summaries(ids, orgId),
+      vessels: await summaries(ids, orgId, isMasked(c.get("principal"))),
     });
   });
 

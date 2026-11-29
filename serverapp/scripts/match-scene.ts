@@ -27,12 +27,14 @@ import { matching, RULESET_VERSION, sar } from "../src/rules/ruleset";
 
 const [sceneId] = process.argv.slice(2);
 const signCheck = process.argv.includes("--sign-check");
+/** Include the constructed demo data (illustrative AIS + detections); rows are labelled per row. */
+const includeIllustrative = process.argv.includes("--include-illustrative");
 if (!sceneId) {
   console.error("usage: match-scene.ts <scene_id> [--sign-check]");
   process.exit(2);
 }
 const cfg: MatchCfg = matching;
-const AIS_SOURCES = ["src_dma"];
+const AIS_SOURCES = includeIllustrative ? ["src_dma", "src_illustrative"] : ["src_dma"];
 const WINDOW_MIN = 40;
 
 const sql = db();
@@ -84,7 +86,7 @@ async function main(): Promise<void> {
     FROM scenes WHERE id = ${sceneId}`;
   if (!scene) throw new Error(`scene ${sceneId} not found`);
   const [run] =
-    await sql`SELECT id, detector FROM detection_runs WHERE scene_id = ${sceneId} AND status = 'done' ORDER BY id DESC LIMIT 1`;
+    await sql`SELECT id, detector FROM detection_runs WHERE scene_id = ${sceneId} AND status = 'done' AND detector NOT LIKE 'illustrative%' ORDER BY id DESC LIMIT 1`;
   if (!run) throw new Error(`scene ${sceneId} has no completed detection run`);
 
   const fp = JSON.parse(scene.fp) as { type: string; coordinates: number[][][][] | number[][][] };
@@ -103,7 +105,10 @@ async function main(): Promise<void> {
   const geom = geomFor(sar.azimuthShiftSign);
 
   const detections: Detection[] = (
-    await sql`SELECT id, lon, lat, length_m FROM detections WHERE run_id = ${run.id} ORDER BY id`
+    await sql`SELECT d.id, d.lon, d.lat, d.length_m FROM detections d JOIN detection_runs r ON r.id = d.run_id
+              WHERE d.run_id = ${run.id}
+                 OR (${includeIllustrative} AND r.scene_id = ${sceneId} AND r.status = 'done' AND r.detector LIKE 'illustrative%')
+              ORDER BY d.id`
   ).map((d: { id: string; lon: number; lat: number; length_m: number | null }) => ({
     id: d.id,
     lon: d.lon,
@@ -209,7 +214,23 @@ async function main(): Promise<void> {
     return; // report only: nothing is persisted in --sign-check mode
   }
 
-  const params = { matching, sar, ais_sources: AIS_SOURCES, window_min: WINDOW_MIN };
+  const params = {
+    matching,
+    sar,
+    ais_sources: AIS_SOURCES,
+    window_min: WINDOW_MIN,
+    include_illustrative: includeIllustrative,
+  };
+  const illustrativeMmsi = new Set(
+    (
+      await sql`SELECT DISTINCT i.mmsi::int AS m FROM vessel_identities i JOIN vessels v ON v.id = i.vessel_id WHERE v.illustrative`
+    ).map((r: { m: number }) => r.m),
+  );
+  const illustrativeDet = new Set(
+    (await sql`SELECT id FROM detections WHERE scene_id = ${sceneId} AND illustrative`).map(
+      (r: { id: string }) => r.id,
+    ),
+  );
   const [mr] = await sql`
     INSERT INTO match_runs (scene_id, detection_run, ruleset_version, params, ais_sources, ais_window)
     VALUES (${sceneId}, ${run.id}, ${RULESET_VERSION}, ${params}::jsonb, ${AIS_SOURCES}::text[], tstzrange(${from}, ${to}))
@@ -242,7 +263,10 @@ async function main(): Promise<void> {
     ais_length_m: r.prediction?.lengthM ?? null,
     radar_length_m: r.detectionId ? (detLen.get(r.detectionId) ?? null) : null,
     length_mismatch: r.lengthMismatch,
-    illustrative: scene.illustrative,
+    illustrative:
+      scene.illustrative ||
+      (r.mmsi !== null && illustrativeMmsi.has(r.mmsi)) ||
+      (r.detectionId !== null && illustrativeDet.has(r.detectionId)),
   }));
   const summary: Record<string, number> = {};
   for (const r of rows) {

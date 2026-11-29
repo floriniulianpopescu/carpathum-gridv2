@@ -128,3 +128,30 @@ export function assessment(r: Row, evidence: Row[]) {
     failure: (r.failure as Row | null) ?? null,
   };
 }
+
+/**
+ * Masking (decision 2026-11-29): vessels that are NOT on any sanctions list and not illustrative
+ * are shown under a stable pseudonym in demo/masked outputs; IMO, MMSI and call sign are hidden.
+ * Listed vessels keep their identity (official public lists); illustrative vessels are fictional.
+ */
+const B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+export function pseudonym(vesselId: string): string {
+  const h = new Bun.CryptoHasher("sha256").update(`pseudonym:${vesselId}`).digest();
+  return `Unlisted vessel ${Array.from(h.subarray(0, 4), (b) => B32[b % 32]).join("")}`;
+}
+
+export function maskIdentity<T extends ReturnType<typeof identity>>(idn: T, vesselId: string): T {
+  return {
+    ...idn,
+    imo: null,
+    imo_check_digit_valid: null,
+    mmsi: null,
+    name: pseudonym(vesselId),
+    callsign: null,
+  };
+}
+
+/** Does this principal see unlisted vessels masked? */
+export function isMasked(p: { kind: string; scopes: string[] }): boolean {
+  return p.kind === "anonymous_demo" || p.scopes.includes("mask_unlisted");
+}
