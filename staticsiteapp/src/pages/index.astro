@@ -1,0 +1,54 @@
+---
+import Base from "../layouts/Base.astro";
+import { u } from "../lib";
+---
+<Base title="Victim or evader? Evidence for every voyage" description="Carpathum Grid tells GNSS-interference victims apart from ships that hide or fake their position, with evidence and stated confidence for every verdict.">
+  <section style="padding:28px 0 8px">
+    <p class="cg-muted" style="margin:0">Risk intelligence for marine insurers, P&amp;I clubs, brokers and shipowners</p>
+    <h1 style="font-size:2.4rem">Victim of interference, or hiding its position?</h1>
+    <p style="font-size:1.15rem">
+      GPS jamming and spoofing around the Baltic and the Black Sea make honest ships look suspicious, and give the shadow fleet cover.
+      Carpathum Grid separates the two for any voyage, and backs every verdict with evidence, a stated confidence and the error rates we can actually measure.
+    </p>
+    <p style="display:flex;gap:10px;flex-wrap:wrap">
+      <a class="btn primary" href={u("demo/")}>See the demo</a>
+      <a class="btn" href={u("methodology/")}>How it decides</a>
+      <a class="btn" href={u("contact/")}>Request a pilot</a>
+    </p>
+  </section>
+
+  <h2>Two questions, one answer you can defend</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px">
+    <div class="card"><h3 style="margin-top:0">Victim</h3><p>Position lost or displaced <b>together with unrelated ships nearby</b>, inside a zone where aircraft also report degraded GNSS. Consistent with interference, and it says so.</p></div>
+    <div class="card"><h3 style="margin-top:0">Suspicious</h3><p>AIS goes silent <b>where other ships are received fine</b>, or radar imagery shows <b>no ship where AIS says one is</b>, or a ship without AIS meets a slow tanker at sea.</p></div>
+    <div class="card"><h3 style="margin-top:0">Cannot tell</h3><p>When the data does not support a conclusion, the verdict is <b>Insufficient evidence</b>. We never guess, and a single weak signal never makes a ship suspicious.</p></div>
+  </div>
+
+  <h2>Built on European space data</h2>
+  <ul>
+    <li><b>Copernicus Sentinel-1 radar</b> sees ships through cloud and at night. We detect them and compare them with AIS at the second the image was taken, correcting for how moving ships shift in radar images.</li>
+    <li><b>Aircraft position quality</b> (ADS-B) maps where GNSS is jammed, hour by hour.</li>
+    <li><b>AIS history</b> and <b>official sanctions lists</b> (UK, US OFAC, EU) add the track and the identity.</li>
+    <li>Galileo OSNMA authentication logs from shipowners are on the roadmap as extra, self-reported evidence.</li>
+  </ul>
+
+  <h2>Products</h2>
+  <table>
+    <thead><tr><th>Product</th><th>For</th><th>What it gives</th></tr></thead>
+    <tbody>
+      <tr><td>Clean Voyage attestation</td><td>Shipowners, war-risk underwriters</td><td>Evidence that an anomaly was third-party interference</td></tr>
+      <tr><td>Compliance evidence pack</td><td>P&amp;I clubs, brokers</td><td>Identity, flag, sanctions and behaviour, with an audit trail</td></tr>
+      <tr><td>Claims evidence report</td><td>Adjusters, lawyers</td><td>A reconstruction of what happened, with imagery</td></tr>
+      <tr><td>API / white-label</td><td>Platforms, broker portals</td><td>The same engine through a versioned API (<a href={u("api/")}>docs</a>)</td></tr>
+    </tbody>
+  </table>
+  <p>Every report is <b>signed</b> (Ed25519). Anyone can check that a report is unaltered on the <a href={u("verify/")}>verification page</a>.</p>
+
+  <h2>Where we are, honestly</h2>
+  <ul>
+    <li>The engine runs end to end on a real Sentinel-1 pass over the southern Baltic (26 Nov 2026): 31 radar detections, 21 matched to AIS with a median distance of 48 m.</li>
+    <li>Component error rates are <b>not yet measured</b>: the <a href={u("error-rates/")}>error-rates page</a> says so per component, with the method we will use.</li>
+    <li>The API is a <b>preview</b>. The demo mixes real cases with clearly labelled illustrative ones.</li>
+  </ul>
+  <p class="cg-muted">Started at the CASSINI Hackathon (EU space data). Verdicts support, and do not replace, the judgement of underwriters and compliance teams.</p>
+</Base>

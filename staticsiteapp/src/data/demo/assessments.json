@@ -1,0 +1,1866 @@
+{
+ "asm_01M8JZ8NT3W25V7RJ0TX63DQD3": {
+  "id": "asm_01M8JZ8NT3W25V7RJ0TX63DQD3",
+  "status": "done",
+  "vessel_id": "vsl_01M8BR68W0JFSA6HGSRVVTYPRF",
+  "window": {
+   "from": "2026-11-26T11:00:00.000Z",
+   "to": "2026-11-26T14:00:00.000Z"
+  },
+  "created_at": "2026-11-29T06:18:19.845Z",
+  "completed_at": "2026-11-29T06:18:19.845Z",
+  "verdict_class": "INTERFERENCE_VICTIM_JAMMING",
+  "confidence": "medium",
+  "illustrative": true,
+  "verdict": {
+   "class": "INTERFERENCE_VICTIM_JAMMING",
+   "confidence": "medium",
+   "summary": "Position loss is consistent with the vessel being a victim of GNSS jamming.",
+   "policy_clause": "P4",
+   "policy_version": "v1.1",
+   "evidence_ids": [
+    "evd_01M8JZ8NT4CAV0RP0T2F862C4R"
+   ],
+   "compliance_flag_ids": [],
+   "ordering_score_uncalibrated": -4
+  },
+  "evidence": [
+   {
+    "id": "evd_01M8JZ8NT4CAV0RP0T2F862C4R",
+    "rule_id": "R04",
+    "rule_version": "5",
+    "title": "AIS loss shared with nearby vessels in an interference zone",
+    "polarity": "exculpatory",
+    "strength": "strong",
+    "compliance": false,
+    "time_range": {
+     "from": "2026-11-26T12:09:50.000Z",
+     "to": "2026-11-26T12:50:00.000Z"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      14.582649323851285,
+      55.32900146277675
+     ]
+    },
+    "text": "AIS was silent for 40 minutes (2026-11-26T12:09:50Z to 2026-11-26T12:50:00Z) inside an area showing GNSS interference (jammed), and 2 nearby vessels were affected in the same period. This is consistent with the vessel being a victim of interference.",
+    "params": {
+     "gap_to": "2026-11-26T12:50:00Z",
+     "gap_from": "2026-11-26T12:09:50Z",
+     "open_ended": null,
+     "gap_minutes": 40,
+     "interference": "jammed",
+     "gap_distance_km": 13.6,
+     "received_nearby": 10,
+     "neighbours_affected": 2
+    },
+    "innocent_explanations": [
+     {
+      "id": "our_outage",
+      "basis": "No outage of our AIS source is recorded for this period.",
+      "label": "Outage of our own data source",
+      "status": "ruled_out"
+     },
+     {
+      "id": "coverage_hole",
+      "basis": "At least 10 other vessels were received within 15 km of the vessel's likely path throughout the evaluated silence.",
+      "label": "True coverage hole",
+      "status": "ruled_out"
+     },
+     {
+      "id": "jamming",
+      "basis": "Interference map state at this place and time: jammed.",
+      "label": "GNSS interference in the area",
+      "status": "not_ruled_out"
+     },
+     {
+      "id": "equipment",
+      "basis": "Onboard equipment status is not available to us.",
+      "label": "Equipment failure",
+      "status": "not_checkable"
+     }
+    ],
+    "neighbour_test": {
+     "result": "shared",
+     "radius_nm": 20,
+     "neighbours_affected": 2,
+     "neighbours_considered": 58
+    },
+    "sources": [
+     "src_illustrative",
+     "src_adsblol"
+    ],
+    "scene_id": null,
+    "detection_ids": [],
+    "crop_url": null,
+    "illustrative": true
+   }
+  ],
+  "osint": {
+   "summary": "No OSINT items connected for this vessel.",
+   "items": []
+  },
+  "port_calls_detected": [],
+  "data_coverage": [
+   {
+    "gaps": [],
+    "kind": "ais",
+    "state": "complete",
+    "source_id": "src_illustrative",
+    "data_as_of": "2026-11-26T14:00:00.000Z",
+    "positions_in_window": 841
+   },
+   {
+    "gaps": [],
+    "kind": "imagery",
+    "state": "missing",
+    "source_id": "src_s1_cdse",
+    "data_as_of": null,
+    "positions_in_window": null
+   },
+   {
+    "gaps": [],
+    "kind": "interference",
+    "state": "partial",
+    "source_id": "src_adsblol",
+    "data_as_of": null,
+    "positions_in_window": null
+   },
+   {
+    "gaps": [],
+    "kind": "sanctions",
+    "state": "stale",
+    "source_id": "src_eu_vessels",
+    "data_as_of": "2026-08-19T00:00:00Z",
+    "positions_in_window": null
+   },
+   {
+    "gaps": [],
+    "kind": "sanctions",
+    "state": "complete",
+    "source_id": "src_ofac_sdn",
+    "data_as_of": "2026-11-29T00:00:00Z",
+    "positions_in_window": null
+   },
+   {
+    "gaps": [],
+    "kind": "sanctions",
+    "state": "complete",
+    "source_id": "src_uk_sanctions",
+    "data_as_of": "2026-11-26T00:00:00Z",
+    "positions_in_window": null
+   }
+  ],
+  "limitations": [
+   {
+    "code": "no_imagery_in_window",
+    "text": "No satellite image covered this vessel in the assessment window; AIS-only evidence.",
+    "affects_rules": [
+     "R01",
+     "R08",
+     "R09"
+    ]
+   },
+   {
+    "code": "no_imo",
+    "text": "The vessel broadcasts no IMO number; sanctions matching relies on MMSI only.",
+    "affects_rules": [
+     "R22",
+     "R12",
+     "R13"
+    ]
+   },
+   {
+    "code": "source_not_connected",
+    "text": "Ownership and insurer registry is not connected; the dependent rules were not evaluated.",
+    "affects_rules": [
+     "R11",
+     "R14",
+     "R15"
+    ]
+   },
+   {
+    "code": "source_not_connected",
+    "text": "STS-zone geometries is not connected; the dependent rules were not evaluated.",
+    "affects_rules": []
+   },
+   {
+    "code": "source_not_connected",
+    "text": "Fixed-structure registry (O12) is not connected; the dependent rules were not evaluated.",
+    "affects_rules": []
+   },
+   {
+    "code": "source_not_connected",
+    "text": "EU vessel listings (Reg. 833/2014 annex) is not connected; the dependent rules were not evaluated.",
+    "affects_rules": []
+   },
+   {
+    "code": "sanctions_list_stale",
+    "text": "The EU (Reg. 833/2014 Annex XLII) list version used dates from 2026-08-19, more than 60 days before the end of the window; later designations may be missing.",
+    "affects_rules": [
+     "R16",
+     "R22"
+    ]
+   }
+  ],
+  "error_rates": [
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "detector.cfar",
+    "measured_at": null,
+    "sample_size": null
+   },
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "match.ais_radar",
+    "measured_at": null,
+    "sample_size": null
+   },
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "rule.R04",
+    "measured_at": null,
+    "sample_size": null
+   },
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "rule.R08",
+    "measured_at": null,
+    "sample_size": null
+   },
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "policy.v1",
+    "measured_at": null,
+    "sample_size": null
+   }
+  ],
+  "manifest": {
+   "mode": "offline",
+   "inputs": [
+    {
+     "table": "ais_positions",
+     "sha256": "daa7ec09d92cc975b0313e6dedc53c0b9ef5503898074b367d53bf9dd07b3a79",
+     "row_count": 841,
+     "source_id": "src_illustrative",
+     "time_range": {
+      "to": "2026-11-26T14:30:00.000Z",
+      "from": "2026-11-26T10:30:00.000Z"
+     }
+    },
+    {
+     "table": "ais_positions (neighbours, 30 s thinned)",
+     "sha256": "87a64d64cf653a91a99ab54c59c7b260c744f04742985f72634cd51da84d7a75",
+     "row_count": 28551,
+     "source_id": "src_illustrative",
+     "time_range": {
+      "to": "2026-11-26T14:30:00.000Z",
+      "from": "2026-11-26T10:30:00.000Z"
+     }
+    },
+    {
+     "table": "interference_cells@2026.11.29-1+illustrative",
+     "sha256": "10d68fc1dd9db2a4aa5916a101c77857bcb3d9388e1d38561c042fd63e95b963",
+     "row_count": 397,
+     "source_id": "src_adsblol",
+     "time_range": {
+      "to": "2026-11-26T14:30:00.000Z",
+      "from": "2026-11-26T10:00:00.000Z"
+     }
+    },
+    {
+     "note": "match runs none",
+     "table": "matches",
+     "sha256": "643d5437104296e21d906ecb15b2c96ad278f20cfc4af53b12bb6069bd853726",
+     "row_count": 0,
+     "source_id": "src_s1_cdse",
+     "time_range": {
+      "to": "2026-11-26T14:00:00.000Z",
+      "from": "2026-11-26T11:00:00.000Z"
+     }
+    }
+   ],
+   "models": [],
+   "sha256": "458fe0b4fe84437a13e4fc923474231badbca84e3de836fa4ef20bc62b45e356",
+   "request": {
+    "to": "2026-11-26T14:00:00.000Z",
+    "from": "2026-11-26T11:00:00.000Z",
+    "vessel_id": "vsl_01M8BR68W0JFSA6HGSRVVTYPRF"
+   },
+   "reference": {
+    "mid_table": "curated-2026.11.29",
+    "interference_cells_ruleset": "2026.11.29-1+illustrative"
+   },
+   "code_git_sha": "332e22e9adb6a9e30450b217c1fc627aa9fc1be6+dirty",
+   "rule_versions": {
+    "R01": "2",
+    "R02": "1",
+    "R03": "1",
+    "R04": "5",
+    "R05": "1",
+    "R06": "1",
+    "R07": "1",
+    "R08": "1",
+    "R09": "1",
+    "R10": "1",
+    "R11": "1",
+    "R12": "2",
+    "R13": "1",
+    "R14": "1",
+    "R15": "1",
+    "R16": "1",
+    "R17": "1",
+    "R18": "1",
+    "R19": "1",
+    "R20": "1",
+    "R21": "3",
+    "R22": "2"
+   },
+   "policy_version": "v1.1",
+   "runner_version": "1.3",
+   "ruleset_version": "2026.11.29-7",
+   "wording_version": "en-2026.11.29-5",
+   "sanctions_list_versions": {
+    "uk": "2026-11-26:31152bd7481d",
+    "ofac_sdn": "2026-11-29:89b2a6d6d825",
+    "eu_vessels": "2026-08-19:a89d39fdfa09"
+   }
+  },
+  "supersedes": null,
+  "replays": null,
+  "replay_diff": null,
+  "report_id": null,
+  "failure": null
+ },
+ "asm_01M8JZ8P6J3GCZPFCE2Z7WBV23": {
+  "id": "asm_01M8JZ8P6J3GCZPFCE2Z7WBV23",
+  "status": "done",
+  "vessel_id": "vsl_01M8C2FVR0BSHQEW3SNBN0H17N",
+  "window": {
+   "from": "2026-11-26T14:00:00.000Z",
+   "to": "2026-11-26T19:00:00.000Z"
+  },
+  "created_at": "2026-11-29T06:18:20.242Z",
+  "completed_at": "2026-11-29T06:18:20.242Z",
+  "verdict_class": "SELF_SPOOFING_SUSPECTED",
+  "confidence": "high",
+  "illustrative": true,
+  "verdict": {
+   "class": "SELF_SPOOFING_SUSPECTED",
+   "confidence": "high",
+   "summary": "The AIS track is consistent with the vessel misreporting its own position.",
+   "policy_clause": "P1",
+   "policy_version": "v1.1",
+   "evidence_ids": [
+    "evd_01M8JZ8P6JA683YQX40BRZZKK3"
+   ],
+   "compliance_flag_ids": [],
+   "ordering_score_uncalibrated": 4
+  },
+  "evidence": [
+   {
+    "id": "evd_01M8JZ8P6JA683YQX40BRZZKK3",
+    "rule_id": "R08",
+    "rule_version": "1",
+    "title": "AIS position, no radar target",
+    "polarity": "incriminating",
+    "strength": "strong",
+    "compliance": false,
+    "time_range": {
+     "from": "2026-11-26T16:36:08.195Z",
+     "to": "2026-11-26T16:36:08.195Z"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      15.350000000000023,
+      54.949999999999996
+     ]
+    },
+    "text": "At 2026-11-26T16:36:08Z the Sentinel-1 image shows no ship within tolerance of the AIS position of this 183 m vessel. The AIS position is contradicted by imagery.",
+    "params": {
+     "interp": "great_circle",
+     "image_time": "2026-11-26T16:36:08Z",
+     "ais_length_m": 183
+    },
+    "innocent_explanations": [
+     {
+      "id": "small_vessel",
+      "basis": "Declared length 183 m is above the 30 m threshold.",
+      "label": "Below radar resolution",
+      "status": "ruled_out"
+     },
+     {
+      "id": "edge_shore",
+      "basis": "More than 1 km from shore and the image edge.",
+      "label": "Image edge or shore clutter",
+      "status": "ruled_out"
+     },
+     {
+      "id": "association",
+      "basis": "No unmatched radar target within 1.5 km.",
+      "label": "Radar target nearby outside strict tolerance",
+      "status": "ruled_out"
+     }
+    ],
+    "neighbour_test": null,
+    "sources": [
+     "src_illustrative",
+     "src_s1_cdse"
+    ],
+    "scene_id": "scn_01M8JSHABDG425Q3V0ZC3DGR4W",
+    "detection_ids": [],
+    "crop_url": null,
+    "illustrative": true
+   }
+  ],
+  "osint": {
+   "summary": "No OSINT items connected for this vessel.",
+   "items": []
+  },
+  "port_calls_detected": [],
+  "data_coverage": [
+   {
+    "gaps": [],
+    "kind": "ais",
+    "state": "complete",
+    "source_id": "src_illustrative",
+    "data_as_of": "2026-11-26T19:00:00.000Z",
+    "positions_in_window": 101
+   },
+   {
+    "gaps": [],
+    "kind": "imagery",
+    "state": "partial",
+    "source_id": "src_s1_cdse",
+    "data_as_of": null,
+    "positions_in_window": null
+   },
+   {
+    "gaps": [],
+    "kind": "interference",
+    "state": "partial",
+    "source_id": "src_adsblol",
+    "data_as_of": null,
+    "positions_in_window": null
+   },
+   {
+    "gaps": [],
+    "kind": "sanctions",
+    "state": "stale",
+    "source_id": "src_eu_vessels",
+    "data_as_of": "2026-08-19T00:00:00Z",
+    "positions_in_window": null
+   },
+   {
+    "gaps": [],
+    "kind": "sanctions",
+    "state": "complete",
+    "source_id": "src_ofac_sdn",
+    "data_as_of": "2026-11-29T00:00:00Z",
+    "positions_in_window": null
+   },
+   {
+    "gaps": [],
+    "kind": "sanctions",
+    "state": "complete",
+    "source_id": "src_uk_sanctions",
+    "data_as_of": "2026-11-26T00:00:00Z",
+    "positions_in_window": null
+   }
+  ],
+  "limitations": [
+   {
+    "code": "no_imo",
+    "text": "The vessel broadcasts no IMO number; sanctions matching relies on MMSI only.",
+    "affects_rules": [
+     "R22",
+     "R12",
+     "R13"
+    ]
+   },
+   {
+    "code": "source_not_connected",
+    "text": "Ownership and insurer registry is not connected; the dependent rules were not evaluated.",
+    "affects_rules": [
+     "R11",
+     "R14",
+     "R15"
+    ]
+   },
+   {
+    "code": "source_not_connected",
+    "text": "STS-zone geometries is not connected; the dependent rules were not evaluated.",
+    "affects_rules": []
+   },
+   {
+    "code": "source_not_connected",
+    "text": "Fixed-structure registry (O12) is not connected; the dependent rules were not evaluated.",
+    "affects_rules": []
+   },
+   {
+    "code": "source_not_connected",
+    "text": "EU vessel listings (Reg. 833/2014 annex) is not connected; the dependent rules were not evaluated.",
+    "affects_rules": []
+   },
+   {
+    "code": "sanctions_list_stale",
+    "text": "The EU (Reg. 833/2014 Annex XLII) list version used dates from 2026-08-19, more than 60 days before the end of the window; later designations may be missing.",
+    "affects_rules": [
+     "R16",
+     "R22"
+    ]
+   }
+  ],
+  "error_rates": [
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "detector.cfar",
+    "measured_at": null,
+    "sample_size": null
+   },
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "match.ais_radar",
+    "measured_at": null,
+    "sample_size": null
+   },
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "rule.R04",
+    "measured_at": null,
+    "sample_size": null
+   },
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "rule.R08",
+    "measured_at": null,
+    "sample_size": null
+   },
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "policy.v1",
+    "measured_at": null,
+    "sample_size": null
+   }
+  ],
+  "manifest": {
+   "mode": "offline",
+   "inputs": [
+    {
+     "table": "ais_positions",
+     "sha256": "584b29baeb61cd88455c5c0d74181926e301f372e61c614a40b3bac5e79cac10",
+     "row_count": 101,
+     "source_id": "src_illustrative",
+     "time_range": {
+      "to": "2026-11-26T19:30:00.000Z",
+      "from": "2026-11-26T13:30:00.000Z"
+     }
+    },
+    {
+     "table": "ais_positions (neighbours, 30 s thinned)",
+     "sha256": "36cc0c9262abd1c572ececa3c2988ffbeb34be9202de675f9287f7a2acfa0366",
+     "row_count": 16430,
+     "source_id": "src_illustrative",
+     "time_range": {
+      "to": "2026-11-26T19:30:00.000Z",
+      "from": "2026-11-26T13:30:00.000Z"
+     }
+    },
+    {
+     "table": "interference_cells@2026.11.29-1+illustrative",
+     "sha256": "b8b00a721bce0e86d6a62fa5e0407347d6b9fc2828ff709ece6b825284aeab16",
+     "row_count": 277,
+     "source_id": "src_adsblol",
+     "time_range": {
+      "to": "2026-11-26T19:30:00.000Z",
+      "from": "2026-11-26T13:00:00.000Z"
+     }
+    },
+    {
+     "note": "match runs 5",
+     "table": "matches",
+     "sha256": "27c2091df04a1445404baef8062256ee13533a1d82d9983418ac0ad43cf1773e",
+     "row_count": 1,
+     "source_id": "src_s1_cdse",
+     "time_range": {
+      "to": "2026-11-26T19:00:00.000Z",
+      "from": "2026-11-26T14:00:00.000Z"
+     }
+    }
+   ],
+   "models": [
+    {
+     "name": "cfar@1:ea718e03",
+     "note": "CFAR has no learned weights; hash of its parameters",
+     "weights_sha256": "c4973309f8e17070090656b4c30ebed6963f3fb98b7999defaa93691180a76b0"
+    },
+    {
+     "name": "cfar@2:c61c051f",
+     "note": "CFAR has no learned weights; hash of its parameters",
+     "weights_sha256": "ae686f68fc86e48940c436622197f53e5b9e86a95cc35342f4bcc7839212969c"
+    },
+    {
+     "name": "illustrative@1",
+     "note": "CFAR has no learned weights; hash of its parameters",
+     "weights_sha256": "a461d688d5116939bb06f07f7ad0debe1b5c962827f234b892b45fc9e41977e3"
+    }
+   ],
+   "sha256": "d6c3a0be305ca8a198e4f43002a8902a4fe4a20f98f0ef01d3b1989f94d39171",
+   "request": {
+    "to": "2026-11-26T19:00:00.000Z",
+    "from": "2026-11-26T14:00:00.000Z",
+    "vessel_id": "vsl_01M8C2FVR0BSHQEW3SNBN0H17N"
+   },
+   "reference": {
+    "mid_table": "curated-2026.11.29",
+    "interference_cells_ruleset": "2026.11.29-1+illustrative"
+   },
+   "code_git_sha": "332e22e9adb6a9e30450b217c1fc627aa9fc1be6+dirty",
+   "rule_versions": {
+    "R01": "2",
+    "R02": "1",
+    "R03": "1",
+    "R04": "5",
+    "R05": "1",
+    "R06": "1",
+    "R07": "1",
+    "R08": "1",
+    "R09": "1",
+    "R10": "1",
+    "R11": "1",
+    "R12": "2",
+    "R13": "1",
+    "R14": "1",
+    "R15": "1",
+    "R16": "1",
+    "R17": "1",
+    "R18": "1",
+    "R19": "1",
+    "R20": "1",
+    "R21": "3",
+    "R22": "2"
+   },
+   "policy_version": "v1.1",
+   "runner_version": "1.3",
+   "ruleset_version": "2026.11.29-7",
+   "wording_version": "en-2026.11.29-5",
+   "sanctions_list_versions": {
+    "uk": "2026-11-26:31152bd7481d",
+    "ofac_sdn": "2026-11-29:89b2a6d6d825",
+    "eu_vessels": "2026-08-19:a89d39fdfa09"
+   }
+  },
+  "supersedes": null,
+  "replays": null,
+  "replay_diff": null,
+  "report_id": null,
+  "failure": null
+ },
+ "asm_01M8JZ8PTTQ7PZZTZJVCNRYY69": {
+  "id": "asm_01M8JZ8PTTQ7PZZTZJVCNRYY69",
+  "status": "done",
+  "vessel_id": "vsl_01M8C7MN60P70VMNTGA0GG69SC",
+  "window": {
+   "from": "2026-11-26T15:30:00.000Z",
+   "to": "2026-11-26T18:00:00.000Z"
+  },
+  "created_at": "2026-11-29T06:18:20.890Z",
+  "completed_at": "2026-11-29T06:18:20.890Z",
+  "verdict_class": "DARK_ACTIVITY_SUSPECTED",
+  "confidence": "high",
+  "illustrative": true,
+  "verdict": {
+   "class": "DARK_ACTIVITY_SUSPECTED",
+   "confidence": "high",
+   "summary": "The evidence is consistent with deliberate dark activity. Satellite radar is consistent with the AIS position at image time.",
+   "policy_clause": "P2",
+   "policy_version": "v1.1",
+   "evidence_ids": [
+    "evd_01M8JZ8PTT97KHX8Y4FT9NZ43M"
+   ],
+   "compliance_flag_ids": [],
+   "ordering_score_uncalibrated": 2
+  },
+  "evidence": [
+   {
+    "id": "evd_01M8JZ8PTTAFTCE4KKJKZ2GNQ1",
+    "rule_id": "R08",
+    "rule_version": "1",
+    "title": "Radar confirms the AIS position",
+    "polarity": "exculpatory",
+    "strength": "moderate",
+    "compliance": false,
+    "time_range": {
+     "from": "2026-11-26T16:36:22.577Z",
+     "to": "2026-11-26T16:36:22.577Z"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      15.828654609415366,
+      55.8931285928404
+     ]
+    },
+    "text": "At 2026-11-26T16:36:22Z Sentinel-1 radar shows a ship 0 m from the AIS position (radar length 225 m, AIS length 228 m). The AIS position is consistent with imagery.",
+    "params": {
+     "distance_m": 0,
+     "image_time": "2026-11-26T16:36:22Z",
+     "ais_length_m": 228,
+     "radar_length_m": 225
+    },
+    "innocent_explanations": [],
+    "neighbour_test": null,
+    "sources": [
+     "src_illustrative",
+     "src_s1_cdse"
+    ],
+    "scene_id": "scn_01M8JSHABDG425Q3V0ZC3DGR4W",
+    "detection_ids": [
+     "det_01M8CBE6DH6ZS3WT88JXZZBGRK"
+    ],
+    "crop_url": null,
+    "illustrative": true
+   },
+   {
+    "id": "evd_01M8JZ8PTT97KHX8Y4FT9NZ43M",
+    "rule_id": "R01",
+    "rule_version": "2",
+    "title": "Radar target without AIS alongside",
+    "polarity": "incriminating",
+    "strength": "strong",
+    "compliance": false,
+    "time_range": {
+     "from": "2026-11-26T16:36:22.577Z",
+     "to": "2026-11-26T16:36:22.577Z"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      15.838277498046475,
+      55.89312896802518
+     ]
+    },
+    "text": "At 2026-11-26T16:36:22Z radar shows a 63 m target without AIS 600 m from this vessel, which was moving at 1.2 kn. This is consistent with a ship-to-ship meeting with a vessel not broadcasting AIS.",
+    "params": {
+     "distance_m": 600,
+     "image_time": "2026-11-26T16:36:22Z",
+     "target_length_m": 63,
+     "vessel_speed_kn": 1.2
+    },
+    "innocent_explanations": [
+     {
+      "id": "sts_zone",
+      "basis": "STS-zone geometries are not connected yet.",
+      "label": "Official STS zone with AIS on",
+      "status": "not_checkable"
+     },
+     {
+      "id": "tug_pilot",
+      "basis": "Radar length of the second target: 63 m; radar length can overstate true length by up to ~1.5×, so a tug or pilot boat is not excluded below 120 m.",
+      "label": "Tug or pilot boat alongside",
+      "status": "not_ruled_out"
+     },
+     {
+      "id": "fixed_structure",
+      "basis": "Fixed-structure check (O12) not available yet.",
+      "label": "Fixed structure",
+      "status": "not_checkable"
+     }
+    ],
+    "neighbour_test": null,
+    "sources": [
+     "src_illustrative",
+     "src_s1_cdse"
+    ],
+    "scene_id": "scn_01M8JSHABDG425Q3V0ZC3DGR4W",
+    "detection_ids": [
+     "det_01M8JT98PDRZ5KCDS2K2N6DNJM"
+    ],
+    "crop_url": null,
+    "illustrative": true
+   }
+  ],
+  "osint": {
+   "summary": "No OSINT items connected for this vessel.",
+   "items": []
+  },
+  "port_calls_detected": [],
+  "data_coverage": [
+   {
+    "gaps": [],
+    "kind": "ais",
+    "state": "complete",
+    "source_id": "src_illustrative",
+    "data_as_of": "2026-11-26T18:00:00.000Z",
+    "positions_in_window": 901
+   },
+   {
+    "gaps": [],
+    "kind": "imagery",
+    "state": "partial",
+    "source_id": "src_s1_cdse",
+    "data_as_of": null,
+    "positions_in_window": null
+   },
+   {
+    "gaps": [],
+    "kind": "interference",
+    "state": "partial",
+    "source_id": "src_adsblol",
+    "data_as_of": null,
+    "positions_in_window": null
+   },
+   {
+    "gaps": [],
+    "kind": "sanctions",
+    "state": "stale",
+    "source_id": "src_eu_vessels",
+    "data_as_of": "2026-08-19T00:00:00Z",
+    "positions_in_window": null
+   },
+   {
+    "gaps": [],
+    "kind": "sanctions",
+    "state": "complete",
+    "source_id": "src_ofac_sdn",
+    "data_as_of": "2026-11-29T00:00:00Z",
+    "positions_in_window": null
+   },
+   {
+    "gaps": [],
+    "kind": "sanctions",
+    "state": "complete",
+    "source_id": "src_uk_sanctions",
+    "data_as_of": "2026-11-26T00:00:00Z",
+    "positions_in_window": null
+   }
+  ],
+  "limitations": [
+   {
+    "code": "no_imo",
+    "text": "The vessel broadcasts no IMO number; sanctions matching relies on MMSI only.",
+    "affects_rules": [
+     "R22",
+     "R12",
+     "R13"
+    ]
+   },
+   {
+    "code": "source_not_connected",
+    "text": "Ownership and insurer registry is not connected; the dependent rules were not evaluated.",
+    "affects_rules": [
+     "R11",
+     "R14",
+     "R15"
+    ]
+   },
+   {
+    "code": "source_not_connected",
+    "text": "STS-zone geometries is not connected; the dependent rules were not evaluated.",
+    "affects_rules": []
+   },
+   {
+    "code": "source_not_connected",
+    "text": "Fixed-structure registry (O12) is not connected; the dependent rules were not evaluated.",
+    "affects_rules": []
+   },
+   {
+    "code": "source_not_connected",
+    "text": "EU vessel listings (Reg. 833/2014 annex) is not connected; the dependent rules were not evaluated.",
+    "affects_rules": []
+   },
+   {
+    "code": "sanctions_list_stale",
+    "text": "The EU (Reg. 833/2014 Annex XLII) list version used dates from 2026-08-19, more than 60 days before the end of the window; later designations may be missing.",
+    "affects_rules": [
+     "R16",
+     "R22"
+    ]
+   }
+  ],
+  "error_rates": [
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "detector.cfar",
+    "measured_at": null,
+    "sample_size": null
+   },
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "match.ais_radar",
+    "measured_at": null,
+    "sample_size": null
+   },
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "rule.R04",
+    "measured_at": null,
+    "sample_size": null
+   },
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "rule.R08",
+    "measured_at": null,
+    "sample_size": null
+   },
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "policy.v1",
+    "measured_at": null,
+    "sample_size": null
+   }
+  ],
+  "manifest": {
+   "mode": "offline",
+   "inputs": [
+    {
+     "table": "ais_positions",
+     "sha256": "c9cda371af22494c997f05286e4fa009a4f6414990bb34e7f8253d3780820c6e",
+     "row_count": 901,
+     "source_id": "src_illustrative",
+     "time_range": {
+      "to": "2026-11-26T18:30:00.000Z",
+      "from": "2026-11-26T15:00:00.000Z"
+     }
+    },
+    {
+     "table": "ais_positions (neighbours, 30 s thinned)",
+     "sha256": "5263e23d916e80a684db1ee81cab8256d32fb56e95d824a6fa0ec9b87afaf871",
+     "row_count": 4701,
+     "source_id": "src_illustrative",
+     "time_range": {
+      "to": "2026-11-26T18:30:00.000Z",
+      "from": "2026-11-26T15:00:00.000Z"
+     }
+    },
+    {
+     "table": "interference_cells@2026.11.29-1",
+     "sha256": "412900c6d7a80979f084f8a08dc2e90210cb0f82ec5cc5463d82bce7960c7f99",
+     "row_count": 131,
+     "source_id": "src_adsblol",
+     "time_range": {
+      "to": "2026-11-26T18:30:00.000Z",
+      "from": "2026-11-26T14:30:00.000Z"
+     }
+    },
+    {
+     "note": "match runs 5",
+     "table": "matches",
+     "sha256": "79f213f5b1ca1f3e24f9b172a56d9f96c945c0b82c2b1355024ba13b2786bacc",
+     "row_count": 2,
+     "source_id": "src_s1_cdse",
+     "time_range": {
+      "to": "2026-11-26T18:00:00.000Z",
+      "from": "2026-11-26T15:30:00.000Z"
+     }
+    }
+   ],
+   "models": [
+    {
+     "name": "cfar@1:ea718e03",
+     "note": "CFAR has no learned weights; hash of its parameters",
+     "weights_sha256": "c4973309f8e17070090656b4c30ebed6963f3fb98b7999defaa93691180a76b0"
+    },
+    {
+     "name": "cfar@2:c61c051f",
+     "note": "CFAR has no learned weights; hash of its parameters",
+     "weights_sha256": "ae686f68fc86e48940c436622197f53e5b9e86a95cc35342f4bcc7839212969c"
+    },
+    {
+     "name": "illustrative@1",
+     "note": "CFAR has no learned weights; hash of its parameters",
+     "weights_sha256": "a461d688d5116939bb06f07f7ad0debe1b5c962827f234b892b45fc9e41977e3"
+    }
+   ],
+   "sha256": "271461743ad3ec969fa3c7e9034aa53724cba10fa51cad26c8b2db55ea538c88",
+   "request": {
+    "to": "2026-11-26T18:00:00.000Z",
+    "from": "2026-11-26T15:30:00.000Z",
+    "vessel_id": "vsl_01M8C7MN60P70VMNTGA0GG69SC"
+   },
+   "reference": {
+    "mid_table": "curated-2026.11.29",
+    "interference_cells_ruleset": "2026.11.29-1"
+   },
+   "code_git_sha": "332e22e9adb6a9e30450b217c1fc627aa9fc1be6+dirty",
+   "rule_versions": {
+    "R01": "2",
+    "R02": "1",
+    "R03": "1",
+    "R04": "5",
+    "R05": "1",
+    "R06": "1",
+    "R07": "1",
+    "R08": "1",
+    "R09": "1",
+    "R10": "1",
+    "R11": "1",
+    "R12": "2",
+    "R13": "1",
+    "R14": "1",
+    "R15": "1",
+    "R16": "1",
+    "R17": "1",
+    "R18": "1",
+    "R19": "1",
+    "R20": "1",
+    "R21": "3",
+    "R22": "2"
+   },
+   "policy_version": "v1.1",
+   "runner_version": "1.3",
+   "ruleset_version": "2026.11.29-7",
+   "wording_version": "en-2026.11.29-5",
+   "sanctions_list_versions": {
+    "uk": "2026-11-26:31152bd7481d",
+    "ofac_sdn": "2026-11-29:89b2a6d6d825",
+    "eu_vessels": "2026-08-19:a89d39fdfa09"
+   }
+  },
+  "supersedes": null,
+  "replays": null,
+  "replay_diff": null,
+  "report_id": null,
+  "failure": null
+ },
+ "asm_01M8JZ8XBTM12SR1BJ3QB2FFPW": {
+  "id": "asm_01M8JZ8XBTM12SR1BJ3QB2FFPW",
+  "status": "done",
+  "vessel_id": "vsl_01M8BSMJA80PVPZXWMFX5C6PCT",
+  "window": {
+   "from": "2026-11-26T12:00:00.000Z",
+   "to": "2026-11-26T19:00:00.000Z"
+  },
+  "created_at": "2026-11-29T06:18:27.579Z",
+  "completed_at": "2026-11-29T06:18:27.579Z",
+  "verdict_class": "CLEAN",
+  "confidence": "high",
+  "illustrative": false,
+  "verdict": {
+   "class": "CLEAN",
+   "confidence": "high",
+   "summary": "We found no position anomaly. Satellite radar is consistent with the AIS position at image time. Compliance: the vessel's identifier appears on an official sanctions list (see flags).",
+   "policy_clause": "P6",
+   "policy_version": "v1.1",
+   "evidence_ids": [
+    "evd_01M8JZ8XBTN8HMG4B9W15Q59SG"
+   ],
+   "compliance_flag_ids": [
+    "evd_01M8JZ8XBTR2C6Q1FN93NZ50GZ",
+    "evd_01M8JZ8XBT4GKNFEDYZQ76V41A",
+    "evd_01M8JZ8XBT81C7A5P8TCD00D0C",
+    "evd_01M8JZ8XBTVEF8QZWX568SA02W"
+   ],
+   "ordering_score_uncalibrated": -2
+  },
+  "evidence": [
+   {
+    "id": "evd_01M8JZ8XBTN8HMG4B9W15Q59SG",
+    "rule_id": "R08",
+    "rule_version": "1",
+    "title": "Radar confirms the AIS position",
+    "polarity": "exculpatory",
+    "strength": "moderate",
+    "compliance": false,
+    "time_range": {
+     "from": "2026-11-26T16:36:04.887Z",
+     "to": "2026-11-26T16:36:04.887Z"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      15.2839023112914,
+      54.738649502325664
+     ]
+    },
+    "text": "At 2026-11-26T16:36:04Z Sentinel-1 radar shows a ship 97 m from the AIS position (radar length 245 m, AIS length 245 m). The AIS position is consistent with imagery.",
+    "params": {
+     "distance_m": 97,
+     "image_time": "2026-11-26T16:36:04Z",
+     "ais_length_m": 245,
+     "radar_length_m": 245
+    },
+    "innocent_explanations": [],
+    "neighbour_test": null,
+    "sources": [
+     "src_dma",
+     "src_s1_cdse"
+    ],
+    "scene_id": "scn_01M8JSHABDG425Q3V0ZC3DGR4W",
+    "detection_ids": [
+     "det_01M8JT8RHJBYP174AJW9BCDGVN"
+    ],
+    "crop_url": null,
+    "illustrative": false
+   },
+   {
+    "id": "evd_01M8JZ8XBTR2C6Q1FN93NZ50GZ",
+    "rule_id": "R22",
+    "rule_version": "2",
+    "title": "Listed vessel active after designation",
+    "polarity": "incriminating",
+    "strength": "strong",
+    "compliance": true,
+    "text": "The vessel's IMO number matches entry XLII-388 on the EU (Reg. 833/2014 Annex XLII) sanctions list (version 2026-08-19:a89d39fdfa09; measures applying from 2025-07-20, listed name Seasons I). The vessel broadcast AIS positions during the assessment window.",
+    "params": {
+     "list": "eu_vessels",
+     "entry_ref": "XLII-388",
+     "listed_on": "2025-07-20",
+     "matched_on": "imo",
+     "list_version": "2026-08-19:a89d39fdfa09",
+     "listed_label": "measures applying from",
+     "name_on_list": "Seasons I"
+    },
+    "innocent_explanations": [],
+    "neighbour_test": null,
+    "sources": [
+     "src_eu_vessels",
+     "src_dma"
+    ],
+    "scene_id": null,
+    "detection_ids": [],
+    "crop_url": null,
+    "illustrative": false
+   },
+   {
+    "id": "evd_01M8JZ8XBT4GKNFEDYZQ76V41A",
+    "rule_id": "R12",
+    "rule_version": "2",
+    "title": "Broadcast name differs from the listed name",
+    "polarity": "incriminating",
+    "strength": "weak",
+    "compliance": true,
+    "text": "The broadcast name (GELIOS) differs from the name on the EU (Reg. 833/2014 Annex XLII) and UK sanctions list(s) (Seasons I) for the same identifier. A legitimate rename cannot be checked because the ship registry is not connected.",
+    "params": {
+     "list": "eu_vessels,uk",
+     "name_on_list": "Seasons I",
+     "broadcast_name": "GELIOS"
+    },
+    "innocent_explanations": [
+     {
+      "id": "rename",
+      "basis": "The ship registry is not connected; rename history cannot be checked.",
+      "label": "Legitimate rename",
+      "status": "not_checkable"
+     }
+    ],
+    "neighbour_test": null,
+    "sources": [
+     "src_eu_vessels",
+     "src_dma",
+     "src_uk_sanctions"
+    ],
+    "scene_id": null,
+    "detection_ids": [],
+    "crop_url": null,
+    "illustrative": false
+   },
+   {
+    "id": "evd_01M8JZ8XBT81C7A5P8TCD00D0C",
+    "rule_id": "R22",
+    "rule_version": "2",
+    "title": "Listed vessel active after designation",
+    "polarity": "incriminating",
+    "strength": "strong",
+    "compliance": true,
+    "text": "The vessel's IMO number matches entry RUS3142 on the UK sanctions list (version 2026-11-26:31152bd7481d; designated 2025-10-15, listed name SEASONS I). The vessel broadcast AIS positions during the assessment window.",
+    "params": {
+     "list": "uk",
+     "entry_ref": "RUS3142",
+     "listed_on": "2025-10-15",
+     "matched_on": "imo",
+     "list_version": "2026-11-26:31152bd7481d",
+     "listed_label": "designated",
+     "name_on_list": "SEASONS I"
+    },
+    "innocent_explanations": [],
+    "neighbour_test": null,
+    "sources": [
+     "src_uk_sanctions",
+     "src_dma"
+    ],
+    "scene_id": null,
+    "detection_ids": [],
+    "crop_url": null,
+    "illustrative": false
+   },
+   {
+    "id": "evd_01M8JZ8XBTVEF8QZWX568SA02W",
+    "rule_id": "R13",
+    "rule_version": "1",
+    "title": "MMSI country differs from the listed flag",
+    "polarity": "incriminating",
+    "strength": "weak",
+    "compliance": true,
+    "text": "The MMSI country code (273 → RU) differs from the flag recorded on the UK sanctions list (PA). This may reflect a re-flag not yet reflected in the list.",
+    "params": {
+     "mid": "273",
+     "list": "uk",
+     "mmsi": "273124520",
+     "mid_flag": "RU",
+     "list_flag": "PA",
+     "mid_table": "curated-2026.11.29"
+    },
+    "innocent_explanations": [
+     {
+      "id": "recent_reflag",
+      "basis": "The list's flag field may predate a re-flag.",
+      "label": "Recent legitimate re-flag not yet updated",
+      "status": "not_ruled_out"
+     }
+    ],
+    "neighbour_test": null,
+    "sources": [
+     "src_uk_sanctions"
+    ],
+    "scene_id": null,
+    "detection_ids": [],
+    "crop_url": null,
+    "illustrative": false
+   }
+  ],
+  "osint": {
+   "summary": "No OSINT items connected for this vessel.",
+   "items": []
+  },
+  "port_calls_detected": [],
+  "data_coverage": [
+   {
+    "gaps": [],
+    "kind": "ais",
+    "state": "complete",
+    "source_id": "src_dma",
+    "data_as_of": "2026-11-26T18:59:58.000Z",
+    "positions_in_window": 2091
+   },
+   {
+    "gaps": [],
+    "kind": "imagery",
+    "state": "partial",
+    "source_id": "src_s1_cdse",
+    "data_as_of": null,
+    "positions_in_window": null
+   },
+   {
+    "gaps": [],
+    "kind": "interference",
+    "state": "partial",
+    "source_id": "src_adsblol",
+    "data_as_of": null,
+    "positions_in_window": null
+   },
+   {
+    "gaps": [],
+    "kind": "sanctions",
+    "state": "stale",
+    "source_id": "src_eu_vessels",
+    "data_as_of": "2026-08-19T00:00:00Z",
+    "positions_in_window": null
+   },
+   {
+    "gaps": [],
+    "kind": "sanctions",
+    "state": "complete",
+    "source_id": "src_ofac_sdn",
+    "data_as_of": "2026-11-29T00:00:00Z",
+    "positions_in_window": null
+   },
+   {
+    "gaps": [],
+    "kind": "sanctions",
+    "state": "complete",
+    "source_id": "src_uk_sanctions",
+    "data_as_of": "2026-11-26T00:00:00Z",
+    "positions_in_window": null
+   }
+  ],
+  "limitations": [
+   {
+    "code": "source_not_connected",
+    "text": "Ownership and insurer registry is not connected; the dependent rules were not evaluated.",
+    "affects_rules": [
+     "R11",
+     "R14",
+     "R15"
+    ]
+   },
+   {
+    "code": "source_not_connected",
+    "text": "STS-zone geometries is not connected; the dependent rules were not evaluated.",
+    "affects_rules": []
+   },
+   {
+    "code": "source_not_connected",
+    "text": "Fixed-structure registry (O12) is not connected; the dependent rules were not evaluated.",
+    "affects_rules": []
+   },
+   {
+    "code": "source_not_connected",
+    "text": "EU vessel listings (Reg. 833/2014 annex) is not connected; the dependent rules were not evaluated.",
+    "affects_rules": []
+   },
+   {
+    "code": "sanctions_list_stale",
+    "text": "The EU (Reg. 833/2014 Annex XLII) list version used dates from 2026-08-19, more than 60 days before the end of the window; later designations may be missing.",
+    "affects_rules": [
+     "R16",
+     "R22"
+    ]
+   }
+  ],
+  "error_rates": [
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "detector.cfar",
+    "measured_at": null,
+    "sample_size": null
+   },
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "match.ais_radar",
+    "measured_at": null,
+    "sample_size": null
+   },
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "rule.R04",
+    "measured_at": null,
+    "sample_size": null
+   },
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "rule.R08",
+    "measured_at": null,
+    "sample_size": null
+   },
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "policy.v1",
+    "measured_at": null,
+    "sample_size": null
+   }
+  ],
+  "manifest": {
+   "mode": "offline",
+   "inputs": [
+    {
+     "table": "ais_positions",
+     "sha256": "c2d57f6c10acd659a081988221fe0effa29daa46f050c6c355a6d76ab6e2c2fc",
+     "row_count": 2367,
+     "source_id": "src_dma",
+     "time_range": {
+      "to": "2026-11-26T19:30:00.000Z",
+      "from": "2026-11-26T11:30:00.000Z"
+     }
+    },
+    {
+     "table": "ais_positions (neighbours, 30 s thinned)",
+     "sha256": "fdf98700de6664956a633b911cc6e05adbd2a9852c3510d661d2a8aa1057f77e",
+     "row_count": 41972,
+     "source_id": "src_dma",
+     "time_range": {
+      "to": "2026-11-26T19:30:00.000Z",
+      "from": "2026-11-26T11:30:00.000Z"
+     }
+    },
+    {
+     "table": "interference_cells@2026.11.29-1",
+     "sha256": "683d36c9ddb3197469e5b18cd30b65df5ea4ea14f7291d612993085be2c8ba9a",
+     "row_count": 1507,
+     "source_id": "src_adsblol",
+     "time_range": {
+      "to": "2026-11-26T19:30:00.000Z",
+      "from": "2026-11-26T11:00:00.000Z"
+     }
+    },
+    {
+     "note": "match runs 5",
+     "table": "matches",
+     "sha256": "0ab89de5de0e647bbbb575fb0b624e565422b083fe0caa2757cafcbb089854b3",
+     "row_count": 1,
+     "source_id": "src_s1_cdse",
+     "time_range": {
+      "to": "2026-11-26T19:00:00.000Z",
+      "from": "2026-11-26T12:00:00.000Z"
+     }
+    }
+   ],
+   "models": [
+    {
+     "name": "cfar@1:ea718e03",
+     "note": "CFAR has no learned weights; hash of its parameters",
+     "weights_sha256": "c4973309f8e17070090656b4c30ebed6963f3fb98b7999defaa93691180a76b0"
+    },
+    {
+     "name": "cfar@2:c61c051f",
+     "note": "CFAR has no learned weights; hash of its parameters",
+     "weights_sha256": "ae686f68fc86e48940c436622197f53e5b9e86a95cc35342f4bcc7839212969c"
+    },
+    {
+     "name": "illustrative@1",
+     "note": "CFAR has no learned weights; hash of its parameters",
+     "weights_sha256": "a461d688d5116939bb06f07f7ad0debe1b5c962827f234b892b45fc9e41977e3"
+    }
+   ],
+   "sha256": "48fcf550c8cbfad9c56d760e45b59cbe41019a575defdb6bdcdd9d545575c781",
+   "request": {
+    "to": "2026-11-26T19:00:00.000Z",
+    "from": "2026-11-26T12:00:00.000Z",
+    "vessel_id": "vsl_01M8BSMJA80PVPZXWMFX5C6PCT"
+   },
+   "reference": {
+    "mid_table": "curated-2026.11.29",
+    "interference_cells_ruleset": "2026.11.29-1"
+   },
+   "code_git_sha": "332e22e9adb6a9e30450b217c1fc627aa9fc1be6+dirty",
+   "rule_versions": {
+    "R01": "2",
+    "R02": "1",
+    "R03": "1",
+    "R04": "5",
+    "R05": "1",
+    "R06": "1",
+    "R07": "1",
+    "R08": "1",
+    "R09": "1",
+    "R10": "1",
+    "R11": "1",
+    "R12": "2",
+    "R13": "1",
+    "R14": "1",
+    "R15": "1",
+    "R16": "1",
+    "R17": "1",
+    "R18": "1",
+    "R19": "1",
+    "R20": "1",
+    "R21": "3",
+    "R22": "2"
+   },
+   "policy_version": "v1.1",
+   "runner_version": "1.3",
+   "ruleset_version": "2026.11.29-7",
+   "wording_version": "en-2026.11.29-5",
+   "sanctions_list_versions": {
+    "uk": "2026-11-26:31152bd7481d",
+    "ofac_sdn": "2026-11-29:89b2a6d6d825",
+    "eu_vessels": "2026-08-19:a89d39fdfa09"
+   }
+  },
+  "supersedes": null,
+  "replays": null,
+  "replay_diff": null,
+  "report_id": null,
+  "failure": null
+ },
+ "asm_01M8JZ8Y6HV5QQCPFKPV1PKR1X": {
+  "id": "asm_01M8JZ8Y6HV5QQCPFKPV1PKR1X",
+  "status": "done",
+  "vessel_id": "vsl_01M8BD6HZRG4NVSP7E6GVAWAVQ",
+  "window": {
+   "from": "2026-11-26T15:00:00.000Z",
+   "to": "2026-11-26T18:00:00.000Z"
+  },
+  "created_at": "2026-11-29T06:18:28.434Z",
+  "completed_at": "2026-11-29T06:18:28.434Z",
+  "verdict_class": "CLEAN",
+  "confidence": "low",
+  "illustrative": false,
+  "verdict": {
+   "class": "CLEAN",
+   "confidence": "low",
+   "summary": "We found no position anomaly. Satellite radar is consistent with the AIS position at image time.",
+   "policy_clause": "P6",
+   "policy_version": "v1.1",
+   "evidence_ids": [
+    "evd_01M8JZ8Y6H6FAB6W74TJSESWV4"
+   ],
+   "compliance_flag_ids": [],
+   "ordering_score_uncalibrated": -2
+  },
+  "evidence": [
+   {
+    "id": "evd_01M8JZ8Y6H6FAB6W74TJSESWV4",
+    "rule_id": "R08",
+    "rule_version": "1",
+    "title": "Radar confirms the AIS position",
+    "polarity": "exculpatory",
+    "strength": "moderate",
+    "compliance": false,
+    "time_range": {
+     "from": "2026-11-26T16:36:20.475Z",
+     "to": "2026-11-26T16:36:20.475Z"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      15.878878198519374,
+      55.762575726346334
+     ]
+    },
+    "text": "At 2026-11-26T16:36:20Z Sentinel-1 radar shows a ship 10 m from the AIS position (radar length 174 m, AIS length 147 m). The AIS position is consistent with imagery.",
+    "params": {
+     "distance_m": 10,
+     "image_time": "2026-11-26T16:36:20Z",
+     "ais_length_m": 147,
+     "radar_length_m": 174
+    },
+    "innocent_explanations": [],
+    "neighbour_test": null,
+    "sources": [
+     "src_dma",
+     "src_s1_cdse"
+    ],
+    "scene_id": "scn_01M8JSHABDG425Q3V0ZC3DGR4W",
+    "detection_ids": [
+     "det_01M8JT96TYZQQYRCY99EW4TV2E"
+    ],
+    "crop_url": null,
+    "illustrative": false
+   }
+  ],
+  "osint": {
+   "summary": "No OSINT items connected for this vessel.",
+   "items": []
+  },
+  "port_calls_detected": [],
+  "data_coverage": [
+   {
+    "gaps": [],
+    "kind": "ais",
+    "state": "complete",
+    "source_id": "src_dma",
+    "data_as_of": "2026-11-26T16:59:36.000Z",
+    "positions_in_window": 597
+   },
+   {
+    "gaps": [],
+    "kind": "imagery",
+    "state": "partial",
+    "source_id": "src_s1_cdse",
+    "data_as_of": null,
+    "positions_in_window": null
+   },
+   {
+    "gaps": [],
+    "kind": "interference",
+    "state": "partial",
+    "source_id": "src_adsblol",
+    "data_as_of": null,
+    "positions_in_window": null
+   },
+   {
+    "gaps": [],
+    "kind": "sanctions",
+    "state": "stale",
+    "source_id": "src_eu_vessels",
+    "data_as_of": "2026-08-19T00:00:00Z",
+    "positions_in_window": null
+   },
+   {
+    "gaps": [],
+    "kind": "sanctions",
+    "state": "complete",
+    "source_id": "src_ofac_sdn",
+    "data_as_of": "2026-11-29T00:00:00Z",
+    "positions_in_window": null
+   },
+   {
+    "gaps": [],
+    "kind": "sanctions",
+    "state": "complete",
+    "source_id": "src_uk_sanctions",
+    "data_as_of": "2026-11-26T00:00:00Z",
+    "positions_in_window": null
+   }
+  ],
+  "limitations": [
+   {
+    "code": "gap_after_fading_reception",
+    "text": "AIS silence starting 2026-11-26T16:59:36Z: reception of this vessel was already intermittent before the silence, consistent with the edge of receiver range; not evaluated.",
+    "affects_rules": [
+     "R04",
+     "R21"
+    ]
+   },
+   {
+    "code": "source_not_connected",
+    "text": "Ownership and insurer registry is not connected; the dependent rules were not evaluated.",
+    "affects_rules": [
+     "R11",
+     "R14",
+     "R15"
+    ]
+   },
+   {
+    "code": "source_not_connected",
+    "text": "STS-zone geometries is not connected; the dependent rules were not evaluated.",
+    "affects_rules": []
+   },
+   {
+    "code": "source_not_connected",
+    "text": "Fixed-structure registry (O12) is not connected; the dependent rules were not evaluated.",
+    "affects_rules": []
+   },
+   {
+    "code": "source_not_connected",
+    "text": "EU vessel listings (Reg. 833/2014 annex) is not connected; the dependent rules were not evaluated.",
+    "affects_rules": []
+   },
+   {
+    "code": "sanctions_list_stale",
+    "text": "The EU (Reg. 833/2014 Annex XLII) list version used dates from 2026-08-19, more than 60 days before the end of the window; later designations may be missing.",
+    "affects_rules": [
+     "R16",
+     "R22"
+    ]
+   }
+  ],
+  "error_rates": [
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "detector.cfar",
+    "measured_at": null,
+    "sample_size": null
+   },
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "match.ais_radar",
+    "measured_at": null,
+    "sample_size": null
+   },
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "rule.R04",
+    "measured_at": null,
+    "sample_size": null
+   },
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "rule.R08",
+    "measured_at": null,
+    "sample_size": null
+   },
+   {
+    "value": null,
+    "method": "Evaluation harness pending (SPEC §12); no labelled ground truth yet.",
+    "metric": "false_positive_rate",
+    "status": "not_yet_measured",
+    "dataset": null,
+    "component": "policy.v1",
+    "measured_at": null,
+    "sample_size": null
+   }
+  ],
+  "manifest": {
+   "mode": "offline",
+   "inputs": [
+    {
+     "table": "ais_positions",
+     "sha256": "f910e9e803a79cca72cb5d3a1273666ea2bd5c45c07fd129e4c5f7c8f263d040",
+     "row_count": 778,
+     "source_id": "src_dma",
+     "time_range": {
+      "to": "2026-11-26T18:30:00.000Z",
+      "from": "2026-11-26T14:30:00.000Z"
+     }
+    },
+    {
+     "table": "ais_positions (neighbours, 30 s thinned)",
+     "sha256": "0f2df26817ec3dd920e1fcc21e4af2ab3325363f1e346cc404e18f4308939c56",
+     "row_count": 11099,
+     "source_id": "src_dma",
+     "time_range": {
+      "to": "2026-11-26T18:30:00.000Z",
+      "from": "2026-11-26T14:30:00.000Z"
+     }
+    },
+    {
+     "table": "interference_cells@2026.11.29-1",
+     "sha256": "01ab5b63649a8bea76b8137f821d28a2baf01c8969fa178d7d5bb11ce4a8054a",
+     "row_count": 320,
+     "source_id": "src_adsblol",
+     "time_range": {
+      "to": "2026-11-26T18:30:00.000Z",
+      "from": "2026-11-26T14:00:00.000Z"
+     }
+    },
+    {
+     "note": "match runs 5",
+     "table": "matches",
+     "sha256": "81b4dcc00725cded65827613ef0455f1b1746628a8dea2a974c177bf9589b888",
+     "row_count": 1,
+     "source_id": "src_s1_cdse",
+     "time_range": {
+      "to": "2026-11-26T18:00:00.000Z",
+      "from": "2026-11-26T15:00:00.000Z"
+     }
+    }
+   ],
+   "models": [
+    {
+     "name": "cfar@1:ea718e03",
+     "note": "CFAR has no learned weights; hash of its parameters",
+     "weights_sha256": "c4973309f8e17070090656b4c30ebed6963f3fb98b7999defaa93691180a76b0"
+    },
+    {
+     "name": "cfar@2:c61c051f",
+     "note": "CFAR has no learned weights; hash of its parameters",
+     "weights_sha256": "ae686f68fc86e48940c436622197f53e5b9e86a95cc35342f4bcc7839212969c"
+    },
+    {
+     "name": "illustrative@1",
+     "note": "CFAR has no learned weights; hash of its parameters",
+     "weights_sha256": "a461d688d5116939bb06f07f7ad0debe1b5c962827f234b892b45fc9e41977e3"
+    }
+   ],
+   "sha256": "ca13aeb34ad6e15eaa77822a0386713c60687c0f3f9193294c80d5886dfc0e5e",
+   "request": {
+    "to": "2026-11-26T18:00:00.000Z",
+    "from": "2026-11-26T15:00:00.000Z",
+    "vessel_id": "vsl_01M8BD6HZRG4NVSP7E6GVAWAVQ"
+   },
+   "reference": {
+    "mid_table": "curated-2026.11.29",
+    "interference_cells_ruleset": "2026.11.29-1"
+   },
+   "code_git_sha": "332e22e9adb6a9e30450b217c1fc627aa9fc1be6+dirty",
+   "rule_versions": {
+    "R01": "2",
+    "R02": "1",
+    "R03": "1",
+    "R04": "5",
+    "R05": "1",
+    "R06": "1",
+    "R07": "1",
+    "R08": "1",
+    "R09": "1",
+    "R10": "1",
+    "R11": "1",
+    "R12": "2",
+    "R13": "1",
+    "R14": "1",
+    "R15": "1",
+    "R16": "1",
+    "R17": "1",
+    "R18": "1",
+    "R19": "1",
+    "R20": "1",
+    "R21": "3",
+    "R22": "2"
+   },
+   "policy_version": "v1.1",
+   "runner_version": "1.3",
+   "ruleset_version": "2026.11.29-7",
+   "wording_version": "en-2026.11.29-5",
+   "sanctions_list_versions": {
+    "uk": "2026-11-26:31152bd7481d",
+    "ofac_sdn": "2026-11-29:89b2a6d6d825",
+    "eu_vessels": "2026-08-19:a89d39fdfa09"
+   }
+  },
+  "supersedes": null,
+  "replays": null,
+  "replay_diff": null,
+  "report_id": null,
+  "failure": null
+ }
+}

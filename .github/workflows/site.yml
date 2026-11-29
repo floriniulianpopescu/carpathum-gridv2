@@ -1,0 +1,49 @@
+# Static site (staticsiteapp SPEC §4). PRs: tests and build (astro check, contract-validated snapshots, link check).
+# Pushes to main: build and deploy to GitHub Pages. Only PUBLIC_* values exist at build time; no secrets.
+name: site
+on:
+  pull_request:
+    paths: ["staticsiteapp/**", "packages/**", "serverapp/openapi.yaml", "serverapp/src/rules/**", "serverapp/test/contract.ts", ".github/workflows/site.yml"]
+  push:
+    branches: [main]
+    paths: ["staticsiteapp/**", "packages/**", "serverapp/openapi.yaml", "serverapp/src/rules/**", ".github/workflows/site.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.4.4 }
+      - run: bun install --frozen-lockfile
+      - run: bun run --cwd packages/api-types gen
+      - run: bun run --cwd staticsiteapp test
+      - run: bun run --cwd staticsiteapp build
+        env:
+          PUBLIC_CONTACT_EMAIL: ${{ vars.PUBLIC_CONTACT_EMAIL }}
+      - run: bun run --cwd staticsiteapp linkcheck
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with: { path: staticsiteapp/dist }
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

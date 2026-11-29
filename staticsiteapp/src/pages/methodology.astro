@@ -1,0 +1,101 @@
+---
+import {
+  interference,
+  matching,
+  neighbour,
+  RULESET_VERSION,
+  sar,
+  track,
+} from "../../../serverapp/src/rules/ruleset";
+import rulesJson from "../data/rules.json";
+import sources from "../data/sources.json";
+import Base from "../layouts/Base.astro";
+import { u } from "../lib";
+
+type Rule = {
+  id: string;
+  version: string;
+  title: string;
+  signal: string;
+  weight: string;
+  polarity: string;
+  hackathon: string;
+  innocentExplanations: { label: string }[];
+};
+const rules = rulesJson.rules as Rule[];
+const status = {
+  yes: "Implemented",
+  partial: "Partly implemented",
+  no: "Specified, not yet built",
+} as Record<string, string>;
+---
+<Base title="Methodology" description="How Carpathum Grid decides: verdict classes, the 22 explainable rules, how they combine, and what each part can and cannot show.">
+  <h1>How a verdict is reached</h1>
+  <p>Every verdict traces back to <b>explainable rules</b> and the <b>evidence</b> they found. Machine learning may add scores later, but it will never decide a verdict on its own. Thresholds below are read from the engine's ruleset <code>{RULESET_VERSION}</code> at build time; they are starting values, not yet calibrated (see <a href={u("error-rates/")}>error rates</a>).</p>
+
+  <h2>Verdict classes</h2>
+  <table>
+    <thead><tr><th>Class</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>No position anomaly found</td><td>Nothing in the data contradicts the reported track.</td></tr>
+      <tr><td>Consistent with a GNSS jamming victim</td><td>Position lost inside an active jamming zone, and nearby ships were affected too.</td></tr>
+      <tr><td>Consistent with a GNSS spoofing victim</td><td>Position displaced together with unrelated ships (same jump, same place); the track resumes consistently.</td></tr>
+      <tr><td>Consistent with self-reported position manipulation</td><td>Displaced alone, or the AIS position is contradicted by radar imagery.</td></tr>
+      <tr><td>Consistent with deliberate dark activity</td><td>A radar target without AIS alongside a slow vessel, or an AIS silence combined with another signal.</td></tr>
+      <tr><td>Insufficient evidence</td><td>The data does not support a conclusion. We say so rather than guess.</td></tr>
+    </tbody>
+  </table>
+  <p>Wording is graded ("consistent with …"), never an accusation. Confidence is <b>ordinal</b> (low, medium, high), not a probability: high needs imagery that corroborates and complete coverage; any material limitation makes it low.</p>
+
+  <h2>How signals combine</h2>
+  <ol>
+    <li><b>Not enough data</b> (no AIS, or only silences we could not evaluate) → Insufficient evidence.</li>
+    <li><b>Radar contradicts the AIS position</b>, or a lone position jump combined with a silence inside an interference zone → self-reported position manipulation.</li>
+    <li><b>Radar target without AIS alongside a slow vessel</b>, or an AIS silence where reception is good combined with a meeting with a listed vessel (or a hidden port call or draught change) → dark activity.</li>
+    <li><b>Jump shared with unrelated vessels</b> (and no radar contradiction) → spoofing victim.</li>
+    <li><b>Silence shared with nearby vessels inside a jammed zone</b> (and no radar contradiction) → jamming victim.</li>
+    <li><b>One moderate anomaly that nothing else explains</b> → Insufficient evidence. A single signal never makes a ship suspicious.</li>
+    <li>Only weak signals, or none → no position anomaly (weak signals are listed as observations).</li>
+  </ol>
+  <p><b>Sanctions and identity findings</b> (listed vessel active, name differs from the listing, MMSI country differs from the listed flag) are shown as <b>compliance flags</b>. They never change the position verdict.</p>
+
+  <h2>The key tests</h2>
+  <h3>AIS silence "where reception is good"</h3>
+  <p>A silence of {track.gapMinMinutes} minutes or more only counts when, along the ship's likely path, at least {track.gapReceptionMinVessels} other vessels were received <b>continuously</b> (no gap over {track.receptionContinuityMaxGapMin} min) within {matching.receptionRadiusM / 1000} km, and the ship itself was received steadily just before (at least {track.ownMinFixes} positions in {track.ownWindowMin} min, none more than {track.ownMaxIntervalS} s apart). Silences of leisure or small craft (under {track.gapMinVesselLengthM} m), within {track.gapShoreBufferM / 1000} km of shore, or overlapping an outage of our own data source are never used as evidence; they are listed as limitations.</p>
+  <h3>Neighbour test</h3>
+  <p>Did vessels within {neighbour.radiusNm} nautical miles show the same anomaly within ±{neighbour.windowMinutes} minutes? Repeated glitches clear a ship only when its neighbours were hit too: evaders deliberately go dark inside known jamming zones.</p>
+  <h3>Radar versus AIS at the image second</h3>
+  <p>Each ship's AIS is interpolated to the second the radar imaged its location. Moving ships appear shifted along the satellite track in radar images, by roughly (slant range ÷ satellite speed) × speed towards the radar; we correct for it (sign verified on 21 ships: median distance 321 m uncorrected, 48 m corrected). A match needs ≤ max({matching.minRadiusM} m, interpolation uncertainty + 2 × {matching.geolocSigmaM} m). "AIS here, radar nobody" needs a ship of at least {matching.minLengthForFakePositionM} m, more than {matching.shoreBufferM / 1000} km from shore and from the image edge, inside the real image area. A radar target counts as "no AIS" only where AIS reception is shown.</p>
+  <h3>Interference map</h3>
+  <p>From aircraft position-quality reports (NIC below {interference.nicDegradedBelow}), per {interference.windowMinutes}-minute H3 cell; jammed from {interference.jammedRatio * 100} % of at least {interference.minAircraft} aircraft, otherwise <i>unknown</i>, never "clean". Aircraft at altitude see jammers much farther away than ships at sea level, so the map <b>overstates</b> the surface extent.</p>
+
+  <h2>Rule catalogue</h2>
+  <table>
+    <thead><tr><th>Rule</th><th>Signal</th><th>Weight</th><th>Innocent explanations checked</th><th>Status</th></tr></thead>
+    <tbody>
+      {rules.map((r) => (
+        <tr>
+          <td><b>{r.id}</b> {r.title}<br /><span class="cg-muted">v{r.version} · {r.polarity}</span></td>
+          <td>{r.signal}</td>
+          <td>{r.weight}</td>
+          <td>{r.innocentExplanations.map((x) => x.label).join("; ") || "–"}</td>
+          <td>{status[r.hackathon] ?? r.hackathon}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <h2>OSINT</h2>
+  <p>Open-source sightings (port spotters, public channels, official notices) are supporting evidence only: they never decide a verdict without imagery, AIS or an official source. We record vessel facts only, never profiles of people, respect platform terms (no automated scraping where it is prohibited), and archive each item with a hash because posts get deleted.</p>
+
+  <h2>Data sources and licences</h2>
+  <table>
+    <thead><tr><th>Source</th><th>Licence</th><th>Used as</th></tr></thead>
+    <tbody>
+      {sources.data.filter((s) => s.id !== "src_illustrative").map((s) => (
+        <tr><td>{s.name}</td><td>{s.licence}</td><td>{s.demo_only ? "Demo only" : s.raw_redistribution ? "Evidence and display" : "Evidence; raw positions not redistributed"}</td></tr>
+      ))}
+    </tbody>
+  </table>
+  <p class="cg-muted">We do not build on data whose terms forbid commercial reuse (e.g. Global Fishing Watch, Equasis, gpsjam, ADS-B Exchange). Satellite geometry constants: altitude {sar.altitudeM / 1000} km, incidence {sar.incidenceNearDeg}–{sar.incidenceFarDeg}°.</p>
+</Base>

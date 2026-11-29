@@ -10,7 +10,10 @@
       "!**/*.yaml",
       "!**/src-tauri/target",
       "!**/src-tauri/gen",
-      "!**/assets/land.json"
+      "!**/assets/land.json",
+      "!**/.astro",
+      "!**/public/vendor",
+      "!**/public/openapi.json"
     ]
   },
   "formatter": {
@@ -29,5 +32,18 @@
       "quoteStyle": "double",
       "semicolons": "always"
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["**/*.astro"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedImports": "off",
+            "noUnusedVariables": "off"
+          }
+        }
+      }
+    }
+  ]
 }

@@ -1,0 +1,17 @@
+---
+import Verifier from "../components/Verifier";
+import jwks from "../data/signing-keys.json";
+import Base from "../layouts/Base.astro";
+---
+<Base title="Verify a report" description="Check in your browser that a Carpathum Grid report is exactly what was signed.">
+  <h1>Verify a report</h1>
+  <p>Every report is signed with Ed25519. The signature covers the SHA-256 of the report's canonical JSON (RFC 8785) and of its PDF together, so changing either file breaks it. Checking happens <b>in your browser</b>: nothing is uploaded.</p>
+  <p>You need the report's JSON and PDF, plus the signature and key id from the report record your account received (a document cannot contain its own signature).</p>
+  <Verifier client:only="react" base={import.meta.env.BASE_URL.replace(/\/?$/, "/")} />
+  <h2>Published signing keys</h2>
+  <table>
+    <thead><tr><th>Key id</th><th>Algorithm</th><th>Public key (x)</th></tr></thead>
+    <tbody>{jwks.keys.map((k) => <tr><td><code>{k.kid}</code></td><td>{k.crv}</td><td><code style="word-break:break-all">{k.x}</code></td></tr>)}</tbody>
+  </table>
+  <p class="cg-muted">When the API is public, reports can also be checked at <code>POST /v1/reports/verify</code>.</p>
+</Base>

@@ -1,0 +1,59 @@
+---
+import "../styles.css";
+import meta from "../data/demo/meta.json";
+import strings from "../i18n/en.json";
+import { u } from "../lib";
+
+interface Props {
+  title: string;
+  description: string;
+  wide?: boolean;
+}
+const { title, description, wide = false } = Astro.props;
+const path = Astro.url.pathname;
+const nav: [string, string][] = [
+  ["", strings.nav.home],
+  ["demo/", strings.nav.demo],
+  ["methodology/", strings.nav.methodology],
+  ["error-rates/", strings.nav.errorRates],
+  ["api/", strings.nav.api],
+  ["verify/", strings.nav.verify],
+  ["contact/", strings.nav.contact],
+];
+// Strict CSP: no third-party requests at runtime (SPEC §5). MapLibre needs blob workers.
+const csp =
+  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; child-src blob:; connect-src 'self'; font-src 'self' data:; base-uri 'self'; form-action 'self'";
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content={csp} />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="description" content={description} />
+    <title>{title} · Carpathum Grid</title>
+    <link rel="icon" href={u("favicon.svg")} type="image/svg+xml" />
+  </head>
+  <body>
+    <a href="#main" class="sr-only focus:not-sr-only">Skip to content</a>
+    <header style="border-bottom:1px solid var(--cg-border);background:var(--cg-surface)">
+      <nav class="wrap" style="display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:10px 20px" aria-label="Main">
+        <a href={u("")} style="font-weight:700;color:var(--cg-text);text-decoration:none;margin-right:10px">Carpathum Grid</a>
+        {nav.slice(1).map(([p, label]) => (
+          <a href={u(p)} aria-current={path.endsWith(`/${p}`) ? "page" : undefined} style={`text-decoration:none;${path.endsWith(`/${p}`) ? "font-weight:600" : ""}`}>{label}</a>
+        ))}
+      </nav>
+    </header>
+    <main id="main" class={wide ? "" : "wrap prose"} style="padding-bottom:40px">
+      <slot />
+    </main>
+    <footer style="border-top:1px solid var(--cg-border);font-size:.85rem;color:var(--cg-text-muted)">
+      <div class="wrap" style="padding:16px 20px;display:grid;gap:6px">
+        <p style="margin:0">Demo data as of {meta.generated_at.slice(0, 16).replace("T", " ")} UTC · snapshot of API {meta.api_version}. {strings.footer.noTracking}</p>
+        <p style="margin:0">Contains modified Copernicus Sentinel data 2026 · AIS: Danish Maritime Authority · Aircraft position quality: adsb.lol (ODbL) · Sanctions: UK Sanctions List (OGL v3), OFAC SDN, EU Sanctions Map · Coastline: Natural Earth.</p>
+        <p style="margin:0"><a href={u("privacy/")}>{strings.footer.privacy}</a> · <a href={u("imprint/")}>{strings.footer.imprint}</a> · © Carpathum Grid team, all rights reserved.</p>
+      </div>
+    </footer>
+  </body>
+</html>

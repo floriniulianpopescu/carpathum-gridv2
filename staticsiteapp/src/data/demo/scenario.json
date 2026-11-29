@@ -1,0 +1,242 @@
+{
+ "title": "Southern Baltic (Bornholm), Sentinel-1 pass 2026-11-26 16:36 UTC",
+ "window": {
+  "from": "2026-11-26T11:00:00.000Z",
+  "to": "2026-11-26T19:00:00.000Z"
+ },
+ "bbox": [
+  14.7487,
+  54.3,
+  16.5,
+  55.9549
+ ],
+ "scene": {
+  "id": "scn_01M8JSHABDG425Q3V0ZC3DGR4W",
+  "mission": "S1",
+  "platform": "sentinel-1d",
+  "product_id": "S1D_IW_GRDH_1SDV_20261126T163557_20261126T163622_005641_00AD28_8538_COG",
+  "acquired_at": "2026-11-26T16:35:57.578Z",
+  "orbit_direction": "ascending",
+  "footprint": {
+   "type": "MultiPolygon",
+   "coordinates": [
+    [
+     [
+      [
+       14.748693,
+       55.777939
+      ],
+      [
+       15.301812,
+       54.288841
+      ],
+      [
+       19.341015,
+       54.70829
+      ],
+      [
+       18.940651,
+       56.201599
+      ],
+      [
+       14.748693,
+       55.777939
+      ]
+     ]
+    ]
+   ]
+  },
+  "source_id": "src_s1_cdse",
+  "status": "processed",
+  "detection_count": 31,
+  "illustrative": false
+ },
+ "illustrative_notice": "Cases marked ILLUSTRATIVE are constructed on top of real data to show how the engine reasons; they are not observations. The satellite scene, radar detections, the other vessels' AIS and the sanctions lists are real. Vessels that are not on a sanctions list are shown under a pseudonym.",
+ "cases": [
+  {
+   "label": "Jamming victim: AIS lost together with nearby ships inside an interference zone",
+   "vessel": {
+    "id": "vsl_01M8BR68W0JFSA6HGSRVVTYPRF",
+    "current_identity": {
+     "imo": null,
+     "imo_check_digit_valid": null,
+     "mmsi": "800000001",
+     "mmsi_mid_flag": null,
+     "name": "ILLUSTRATIVE-A",
+     "callsign": null,
+     "flag": null,
+     "ship_type": "Cargo",
+     "length_m": 120,
+     "beam_m": 18,
+     "valid_from": "2026-11-26T11:00:00.000Z",
+     "valid_to": null,
+     "source_id": "src_illustrative"
+    },
+    "sanctioned": false,
+    "last_position": {
+     "time": "2026-11-26T14:00:00.000Z",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       15.066149099143331,
+       55.32618873267243
+      ]
+     }
+    },
+    "latest_verdict": "INTERFERENCE_VICTIM_JAMMING",
+    "illustrative": true
+   },
+   "assessment_id": "asm_01M8JZ8NT3W25V7RJ0TX63DQD3",
+   "expected_verdict": "INTERFERENCE_VICTIM_JAMMING",
+   "illustrative": true
+  },
+  {
+   "label": "AIS reports the ship at anchor; the radar shows empty sea",
+   "vessel": {
+    "id": "vsl_01M8C2FVR0BSHQEW3SNBN0H17N",
+    "current_identity": {
+     "imo": null,
+     "imo_check_digit_valid": null,
+     "mmsi": "800000002",
+     "mmsi_mid_flag": null,
+     "name": "ILLUSTRATIVE-B",
+     "callsign": null,
+     "flag": null,
+     "ship_type": "Tanker",
+     "length_m": 183,
+     "beam_m": 32,
+     "valid_from": "2026-11-26T14:00:00.000Z",
+     "valid_to": null,
+     "source_id": "src_illustrative"
+    },
+    "sanctioned": false,
+    "last_position": {
+     "time": "2026-11-26T19:00:00.000Z",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       15.350000000000023,
+       54.949999999999996
+      ]
+     }
+    },
+    "latest_verdict": "SELF_SPOOFING_SUSPECTED",
+    "illustrative": true
+   },
+   "assessment_id": "asm_01M8JZ8P6J3GCZPFCE2Z7WBV23",
+   "expected_verdict": "SELF_SPOOFING_SUSPECTED",
+   "illustrative": true
+  },
+  {
+   "label": "Radar target without AIS alongside a slow tanker",
+   "vessel": {
+    "id": "vsl_01M8C7MN60P70VMNTGA0GG69SC",
+    "current_identity": {
+     "imo": null,
+     "imo_check_digit_valid": null,
+     "mmsi": "800000003",
+     "mmsi_mid_flag": null,
+     "name": "ILLUSTRATIVE-C",
+     "callsign": null,
+     "flag": null,
+     "ship_type": "Tanker",
+     "length_m": 228,
+     "beam_m": 32,
+     "valid_from": "2026-11-26T15:30:00.000Z",
+     "valid_to": null,
+     "source_id": "src_illustrative"
+    },
+    "sanctioned": false,
+    "last_position": {
+     "time": "2026-11-26T18:00:00.000Z",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       15.828654609415366,
+       55.92098431975628
+      ]
+     }
+    },
+    "latest_verdict": "DARK_ACTIVITY_SUSPECTED",
+    "illustrative": true
+   },
+   "assessment_id": "asm_01M8JZ8PTTQ7PZZTZJVCNRYY69",
+   "expected_verdict": "DARK_ACTIVITY_SUSPECTED",
+   "illustrative": true
+  },
+  {
+   "label": "Sanctioned tanker (UK, EU): position confirmed by radar; compliance flags",
+   "vessel": {
+    "id": "vsl_01M8BSMJA80PVPZXWMFX5C6PCT",
+    "current_identity": {
+     "imo": "9308950",
+     "imo_check_digit_valid": true,
+     "mmsi": "273124520",
+     "mmsi_mid_flag": "RU",
+     "name": "GELIOS",
+     "callsign": "UAMG6",
+     "flag": null,
+     "ship_type": "Tanker",
+     "length_m": 245,
+     "beam_m": 42,
+     "valid_from": "2026-11-26T11:25:17.000Z",
+     "valid_to": null,
+     "source_id": "src_dma"
+    },
+    "sanctioned": true,
+    "last_position": {
+     "time": "2026-11-26T19:32:09.000Z",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       16.10872,
+       55.129457
+      ]
+     }
+    },
+    "latest_verdict": "CLEAN",
+    "illustrative": false
+   },
+   "assessment_id": "asm_01M8JZ8XBTM12SR1BJ3QB2FFPW",
+   "expected_verdict": "CLEAN",
+   "illustrative": false
+  },
+  {
+   "label": "Ordinary traffic: AIS position confirmed by radar (unlisted, name masked)",
+   "vessel": {
+    "id": "vsl_01M8BD6HZRG4NVSP7E6GVAWAVQ",
+    "current_identity": {
+     "imo": null,
+     "imo_check_digit_valid": null,
+     "mmsi": null,
+     "mmsi_mid_flag": "DK",
+     "name": "Unlisted vessel E7HQ",
+     "callsign": null,
+     "flag": null,
+     "ship_type": "Tanker",
+     "length_m": 147,
+     "beam_m": 22,
+     "valid_from": "2026-11-26T07:47:55.000Z",
+     "valid_to": null,
+     "source_id": "src_dma"
+    },
+    "sanctioned": false,
+    "last_position": {
+     "time": "2026-11-26T16:59:36.000Z",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       15.991648,
+       55.797378
+      ]
+     }
+    },
+    "latest_verdict": "CLEAN",
+    "illustrative": false
+   },
+   "assessment_id": "asm_01M8JZ8Y6HV5QQCPFKPV1PKR1X",
+   "expected_verdict": "CLEAN",
+   "illustrative": false
+  }
+ ]
+}

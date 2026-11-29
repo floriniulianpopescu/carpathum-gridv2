@@ -164,3 +164,7 @@ $RECYCLE.BIN/
 .zed/
 *.sublime-workspace
 .history/
+
+# staticsiteapp: generated at build from node_modules / the contract
+staticsiteapp/public/vendor/
+staticsiteapp/public/openapi.json

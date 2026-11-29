@@ -1,0 +1,6 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": { "jsx": "react-jsx", "types": ["geojson"], "resolveJsonModule": true },
+  "include": [".astro/types.d.ts", "src", "test"],
+  "exclude": ["dist", "test/**/*.bun.ts"]
+}

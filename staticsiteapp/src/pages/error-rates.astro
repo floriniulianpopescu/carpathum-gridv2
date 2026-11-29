@@ -1,0 +1,39 @@
+---
+import assessments from "../data/demo/assessments.json";
+import Base from "../layouts/Base.astro";
+
+type Rate = {
+  component: string;
+  metric: string;
+  status: string;
+  value: number | null;
+  sample_size: number | null;
+  method: string | null;
+  dataset: string | null;
+  measured_at: string | null;
+};
+const first = Object.values(assessments)[0] as { error_rates: Rate[] };
+const rates = first.error_rates;
+---
+<Base title="Error rates" description="Per-component error rates, with method and sample size, or an honest 'not yet measured'.">
+  <h1>Error rates</h1>
+  <p>Every verdict states its confidence and the error rates of the components behind it. We publish the same numbers here. Where a number does not exist yet, we say <b>not yet measured</b> instead of showing an estimate.</p>
+  <table>
+    <thead><tr><th>Component</th><th>Metric</th><th>Status</th><th>Value</th><th>Sample</th><th>Method</th></tr></thead>
+    <tbody>
+      {rates.map((r) => (
+        <tr>
+          <td><code>{r.component}</code></td><td>{r.metric.replaceAll("_", " ")}</td>
+          <td>{r.status === "measured" ? "measured" : "not yet measured"}</td>
+          <td>{r.value ?? "–"}</td><td>{r.sample_size ?? "–"}</td><td>{r.method ?? "–"}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <h2>What we have measured so far (not error rates)</h2>
+  <ul>
+    <li><b>Radar ↔ AIS position agreement</b> on one Sentinel-1 pass (26 Nov 2026, southern Baltic): 21 matched ships, median distance 48 m, 90th percentile 108 m, after correcting for the radar shift of moving ships.</li>
+    <li><b>Radar-measured length</b> on the same 21 ships: 0.51–1.47 × the length the ship reports in AIS. That is why "size mismatch" only counts outside 0.4–2.0 ×, and why a tug or pilot boat is only ruled out for radar targets of 120 m or more.</li>
+  </ul>
+  <p class="cg-muted">These are observations on a small sample, not calibrated error rates. Measuring false-positive rates needs labelled ground truth; the evaluation harness that produces them will publish method, dataset, sample size and date for every number.</p>
+</Base>
