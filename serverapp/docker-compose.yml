@@ -2,6 +2,7 @@
 services:
   postgres:
     image: timescale/timescaledb-ha:pg17
+    restart: unless-stopped
     environment:
       POSTGRES_USER: carpathum
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-carpathum}
