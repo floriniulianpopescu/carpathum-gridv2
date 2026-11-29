@@ -10,8 +10,9 @@
  * 2026.11.29-4  length mismatch as a ratio band measured on matched ships
  * 2026.11.29-5  continuous-reception test for gaps; small/leisure craft and near-shore gaps excluded
  * 2026.11.29-6  steady own reception required before/after a silence
+ * 2026.11.29-7  R01 tug/pilot threshold from the measured radar-length spread
  */
-export const RULESET_VERSION = "2026.11.29-6";
+export const RULESET_VERSION = "2026.11.29-7";
 
 export const interference = {
   h3Resolution: 5,
@@ -67,7 +68,12 @@ export const track = {
 
 /** Sanctions / encounter rules (R16/R22). */
 export const encounter = { maxDistanceM: 500, maxSpeedKn: 3, minDurationMin: 30 } as const;
-export const darkSts = { maxDistanceM: 1_000, maxSpeedKn: 3 } as const;
+export const darkSts = {
+  maxDistanceM: 1_000,
+  maxSpeedKn: 3,
+  /** O13: CFAR radar length reads up to ~1.47× true length; 120 m radar ⇒ ≥ ~82 m true, longer than tugs/pilot boats. */
+  tugRuledOutRadarLengthM: 120,
+} as const;
 
 export const matching = {
   minRadiusM: 300,

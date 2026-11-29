@@ -14,6 +14,7 @@ import { assessmentRoutes } from "./routes/assessments";
 import { coreRoutes } from "./routes/core";
 import { demoRoutes } from "./routes/demo";
 import { imageryRoutes } from "./routes/imagery";
+import { reportRoutes } from "./routes/reports";
 import { vesselRoutes } from "./routes/vessels";
 
 /** Operations that need no credentials (contract: security: []). */
@@ -33,11 +34,6 @@ const PUBLIC = [
 /** In the contract, not built yet → 501 with a problem document (never a silent 404). */
 const PENDING: [string, RegExp, string][] = [
   ["GET", /^\/v1\/anomalies$/, "Anomaly feed"],
-  ["POST", /^\/v1\/assessments\/[^/]+\/report$/, "Report rendering"],
-  ["GET", /^\/v1\/reports\//, "Reports"],
-  ["POST", /^\/v1\/reports\/verify$/, "Report verification"],
-  ["GET", /^\/v1\/signing-keys$/, "Signing keys"],
-  ["GET", /^\/v1\/evidence\/[^/]+\/crop$/, "Evidence crops"],
   ["GET", /^\/v1\/tiles\//, "Tiles"],
   ["GET", /^\/v1\/webhook-endpoints$/, "Webhooks"],
   ["POST", /^\/v1\/webhook-endpoints$/, "Webhooks"],
@@ -83,6 +79,7 @@ export function createApp(d: Deps) {
   app.route("/", imageryRoutes(d));
   app.route("/", assessmentRoutes(d));
   app.route("/", demoRoutes(d));
+  app.route("/", reportRoutes(d));
 
   app.notFound((c) =>
     c.json(
