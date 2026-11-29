@@ -193,6 +193,21 @@ Raw observation tables are **append-only** (Q16). The application DB role has no
    - Length tolerance = ±30 % or ±20 m.
    - Classes: `matched` / `dark` (detection, no AIS) / `fake_position` (AIS, no detection) / `undetermined`.
    - `fake_position` is suppressed when the AIS length is under 30 m, the ship is within 1 km of shore or the image edge, or it is in a known shore-clutter mask.
+   - **Implemented** (`src/geo/`, `src/match/match.ts`, `scripts/match-scene.ts`; ruleset `2026.11.29-4`). Each fix below came from inspecting the demo scene:
+     - **Azimuth-shift sign is −1, verified.** For 21 ships with a predicted shift of at least 100 m, the median radar–AIS residual was 321 m uncorrected, 623 m with +1 and **48 m with −1**. −1 improved all 21.
+     - **Valid-data area.** In-image and edge checks use `scenes.valid_area`, vectorised from the Process API `dataMask`, not the STAC footprint.
+       - The real data area is about 9 % smaller than footprint ∩ AOI.
+       - 3 of the first run's 5 `fake_position` results lay outside the real image.
+     - **Reception** is distance-based: at least 3 distinct vessels received within 15 km in ±30 min. An H3 res-5 k=1 disk was too permissive: 6 of 8 first-run `dark` targets had 0–2 vessels nearby.
+     - **Ambiguous association.** An unmatched radar target and an unmatched AIS vessel within 1.5 km, with consistent length, become `undetermined: ambiguous_association`.
+       - On the demo scene this was one 274 m tanker with an AIS gap (dead-reckoned 989 m off its 264 m radar target).
+       - The first run had reported it as both `dark` and `fake_position`.
+     - **Length mismatch** is a ratio band of 0.4–2.0 × AIS length (plus 20 m absolute). ±30 % flagged 8 of 21 honest ships; CFAR length measured 0.51–1.47 × AIS (O13).
+   - **Demo-scene result (match run 3):**
+     - 21 matched: median residual 48 m, p90 108 m, 19 of 21 positions interpolated between fixes.
+     - 1 `dark`: a radar target with no AIS, subject to O12.
+     - 0 `fake_position`.
+     - 8 undetermined for no AIS reception, 4 below resolution, 2 no reliable AIS, 1 image edge, 1 ambiguous.
    - **Reception condition (found on the demo scene):** `dark` is only allowed where the AIS source has demonstrated reception at the image time. That means an H3 cell with ≥ N distinct vessels received in the window; the threshold lives in the ruleset. Elsewhere a radar target with no AIS is `undetermined` (reason `no_ais_reception`), never `dark`.
      - On the demo scene, 9 of the 11 detections east of 16.0°E have no AIS. That's the DMA receiver fringe, not evidence of going dark.
 5. **Interference grid (Q20).**
@@ -415,4 +430,5 @@ There is no numeric probability until we have calibrated it. An uncalibrated `or
 | O10 | DMA timestamps assumed UTC | **Resolved: UTC.** Of 47 CFAR detections, 23 have a DMA position within 500 m (±2 min) treating DMA times as UTC, against 0 with a −1 h shift and 2 with +1 h. Median nearest distance: 309 m vs 3.4 km. |
 | O11 | At H3 res 5 / 1 h most sea cells have fewer than 5 aircraft and come out `unknown` (Bornholm strip, 26 Nov 16:00 UTC: 108 of 110 cells) | Add a coarser rollup (res 4 and/or 6 h, plus daily) for the "jammed X % of days" statistic; keep res 5 / 1 h for per-voyage evidence. |
 | O12 | Detections with no AIS where DMA reception is shown (3 of 20 west of 16.0°E on the demo scene) could be non-AIS small craft or **fixed structures** (wind turbines, platforms, buoys) rather than dark vessels | Before any `dark` label: check them against a fixed-structure source (EMODnet / OSM offshore structures, licence to check) or persistence in a second scene. Until then, report them as "radar target, no AIS", not "dark vessel". |
+| O13 | CFAR length vs AIS length spread is measured on only 21 matched ships (0.51–1.47×) | Rule R09 (size mismatch) uses a 0.4–2.0× band until a larger matched sample gives a real error rate; keep R09 weight `moderate`, never decisive alone. |
 | R1 | **No live AIS recording** (user decision 2026-11-29). There is no own recorded history; the demo relies on DMA backfill only. The Black Sea (Constanța/Sulina) teaser has no live data: show it as a "next region" slide or drop it from the demo. | Revisit after the pitch; the recorder code is ready (`bun run recorder`). |
